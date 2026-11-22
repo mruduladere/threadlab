@@ -1,19 +1,18 @@
 import React, { useState } from 'react';
+import JSZip from 'jszip';
 import { ViewportHandle } from '../viewport/ThreeGarmentViewer';
-import { ProjectState, CameraPreset, PrintManifest, PatternPieceConfig } from '../../types';
+import { ProjectState, CameraPreset, PrintManifest } from '../../types';
 import { PATTERN_PIECES_BY_GARMENT, GARMENTS } from '../../constants/presets';
 import {
   X,
   Download,
-  Check,
-  Layers,
-  Sparkles,
   Camera,
   Printer,
-  FileText,
-  FileCode,
   Info,
-  Package,
+  Archive,
+  CheckSquare,
+  Square,
+  FileCheck,
 } from 'lucide-react';
 
 interface Props {
@@ -22,6 +21,22 @@ interface Props {
   viewportRef: React.RefObject<ViewportHandle>;
   project: ProjectState;
 }
+
+interface AngleOption {
+  id: CameraPreset;
+  label: string;
+  filenameKey: string;
+}
+
+const ALL_MOCKUP_ANGLES: AngleOption[] = [
+  { id: 'front', label: 'Front View', filenameKey: 'front' },
+  { id: 'back', label: 'Back View', filenameKey: 'back' },
+  { id: 'left', label: 'Left Side', filenameKey: 'left_side' },
+  { id: 'right', label: 'Right Side', filenameKey: 'right_side' },
+  { id: 'three-quarter', label: 'Front-Left 3/4', filenameKey: 'front_left_three_quarter' },
+  { id: 'front-right-three-quarter', label: 'Front-Right 3/4', filenameKey: 'front_right_three_quarter' },
+  { id: 'back-three-quarter', label: 'Back 3/4 View', filenameKey: 'back_three_quarter' },
+];
 
 export const ExportModal: React.FC<Props> = ({
   isOpen,
@@ -33,7 +48,7 @@ export const ExportModal: React.FC<Props> = ({
   const [activeCategory, setActiveCategory] = useState<'3d-mockup' | 'print-artwork'>('3d-mockup');
 
   // Category A: 3D Mockup states
-  const [viewAngle, setViewAngle] = useState<CameraPreset | 'multi-angle'>('front');
+  const [selectedAngles, setSelectedAngles] = useState<CameraPreset[]>(['front', 'back', 'left', 'three-quarter']);
   const [resolution, setResolution] = useState<{
     label: string;
     width: number;
@@ -55,7 +70,7 @@ export const ExportModal: React.FC<Props> = ({
 
   // Shared export status
   const [isExporting, setIsExporting] = useState<boolean>(false);
-  const [previewDataUrl, setPreviewDataUrl] = useState<string | null>(null);
+  const [exportProgressText, setExportProgressText] = useState<string>('');
 
   if (!isOpen) return null;
 
@@ -75,40 +90,77 @@ export const ExportModal: React.FC<Props> = ({
     { label: 'Story / E-com Banner (1080 × 1920)', width: 1080, height: 1920 },
   ];
 
-  const handleDownload3DMockup = async () => {
+  const toggleAngle = (angle: CameraPreset) => {
+    setSelectedAngles((prev) =>
+      prev.includes(angle)
+        ? prev.length > 1
+          ? prev.filter((a) => a !== angle)
+          : prev
+        : [...prev, angle]
+    );
+  };
+
+  const selectAllAngles = () => {
+    setSelectedAngles(ALL_MOCKUP_ANGLES.map((a) => a.id));
+  };
+
+  // Export 3D Mockups (Single PNG or Multi-Angle ZIP)
+  const handleDownload3DMockups = async (asZip = false) => {
     if (!viewportRef.current) return;
     setIsExporting(true);
     try {
       const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const garmentBaseName = project.garment.replace('-', '_');
 
-      if (viewAngle === 'multi-angle') {
-        const angles: CameraPreset[] = ['front', 'back', 'left', 'right', 'three-quarter'];
-        const results = await viewportRef.current.captureMultiAngle(angles, {
-          width: resolution.width,
-          height: resolution.height,
-          transparent,
-        });
+      if (asZip || selectedAngles.length > 1) {
+        setExportProgressText('Initializing ZIP archive...');
+        const zip = new JSZip();
+        const folder = zip.folder(`${garmentBaseName}_mockups`);
 
-        for (const res of results) {
-          const filename = `${project.name.toLowerCase().replace(/\s+/g, '_')}_3d_${project.garment}_${res.angle}_${timestamp}.png`;
-          const link = document.createElement('a');
-          link.download = filename;
-          link.href = res.dataUrl;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          await new Promise((r) => setTimeout(r, 200));
+        for (let i = 0; i < selectedAngles.length; i++) {
+          const angleId = selectedAngles[i];
+          const angleMeta = ALL_MOCKUP_ANGLES.find((a) => a.id === angleId);
+          setExportProgressText(`Rendering ${angleMeta?.label} (${i + 1}/${selectedAngles.length})...`);
+
+          const dataUrl = await viewportRef.current.captureMockup({
+            width: resolution.width,
+            height: resolution.height,
+            transparent,
+            format: 'png',
+            cameraAngle: angleId,
+          });
+
+          // Convert base64 dataUrl to binary for zip
+          const base64Data = dataUrl.split(',')[1];
+          const filename = `${garmentBaseName}_${angleMeta?.filenameKey || angleId}.png`;
+          folder?.file(filename, base64Data, { base64: true });
         }
+
+        setExportProgressText('Compressing ZIP archive...');
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const downloadUrl = URL.createObjectURL(zipBlob);
+        const link = document.createElement('a');
+        link.download = `${project.name.toLowerCase().replace(/\s+/g, '_')}_${garmentBaseName}_3d_mockup_pack_${timestamp}.zip`;
+        link.href = downloadUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(downloadUrl);
       } else {
+        // Single file direct download
+        const angleId = selectedAngles[0];
+        const angleMeta = ALL_MOCKUP_ANGLES.find((a) => a.id === angleId);
+        setExportProgressText(`Rendering ${angleMeta?.label}...`);
+
         const dataUrl = await viewportRef.current.captureMockup({
           width: resolution.width,
           height: resolution.height,
           transparent,
           format,
-          cameraAngle: viewAngle,
+          cameraAngle: angleId,
         });
 
-        const filename = `${project.name.toLowerCase().replace(/\s+/g, '_')}_3d_${project.garment}_${viewAngle}_${timestamp}.${format}`;
+        const filename = `${garmentBaseName}_${angleMeta?.filenameKey || angleId}.${format}`;
         const link = document.createElement('a');
         link.download = filename;
         link.href = dataUrl;
@@ -122,19 +174,24 @@ export const ExportModal: React.FC<Props> = ({
       alert('Mockup export failed. Please check permissions.');
     } finally {
       setIsExporting(false);
+      setExportProgressText('');
     }
   };
 
+  // Export 2D Print Artwork (Piece PNG, SVG, Atlas, Manifest)
   const handleDownloadPrintArtwork = async () => {
     setIsExporting(true);
     try {
       const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
       const compositor = viewportRef.current?.getCompositor();
+      const garmentBaseName = project.garment.replace('-', '_');
 
       if (printSubtype === 'piece-artwork') {
         if (!compositor) throw new Error('Compositor not available');
+        setExportProgressText(`Rendering ${activePiece.name} at ${targetDpi} DPI (${calculatedPrintWidthPx}×${calculatedPrintHeightPx}px)...`);
+
         const dataUrl = await compositor.exportPieceArtwork(activePiece, project.elements, targetDpi);
-        const filename = `${project.name.toLowerCase().replace(/\s+/g, '_')}_PRINT_${activePiece.shortCode}_${targetDpi}DPI_${activePiece.widthCm}x${activePiece.heightCm}cm_${timestamp}.png`;
+        const filename = `${garmentBaseName}_${activePiece.shortCode.toLowerCase()}_print_artwork_${targetDpi}dpi_${activePiece.widthCm}x${activePiece.heightCm}cm.png`;
 
         const link = document.createElement('a');
         link.download = filename;
@@ -143,8 +200,9 @@ export const ExportModal: React.FC<Props> = ({
         link.click();
         document.body.removeChild(link);
       } else if (printSubtype === 'uv-atlas') {
+        setExportProgressText('Extracting full UV texture atlas...');
         const atlasUrl = viewportRef.current?.getTextureAtlasDataUrl() || '';
-        const filename = `${project.name.toLowerCase().replace(/\s+/g, '_')}_UV_ATLAS_2048x2048_${timestamp}.png`;
+        const filename = `${garmentBaseName}_uv_texture_atlas_2048x2048.png`;
 
         const link = document.createElement('a');
         link.download = filename;
@@ -153,6 +211,7 @@ export const ExportModal: React.FC<Props> = ({
         link.click();
         document.body.removeChild(link);
       } else if (printSubtype === 'manifest') {
+        setExportProgressText('Generating production manifest JSON...');
         const manifest: PrintManifest = {
           studio: 'THREADLAB 3D Studio',
           version: '2.0.0',
@@ -198,14 +257,14 @@ export const ExportModal: React.FC<Props> = ({
         });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
-        link.download = `${project.name.toLowerCase().replace(/\s+/g, '_')}_PRODUCTION_MANIFEST_${timestamp}.json`;
+        link.download = `${garmentBaseName}_production_manifest.json`;
         link.href = url;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
       } else if (printSubtype === 'svg-vector') {
-        // Build standalone SVG export
+        setExportProgressText('Generating vector SVG file...');
         const svgContent = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${activePiece.widthCm * 10} ${activePiece.heightCm * 10}" width="${activePiece.widthCm}cm" height="${activePiece.heightCm}cm">
   <rect width="100%" height="100%" fill="none"/>
@@ -223,7 +282,7 @@ export const ExportModal: React.FC<Props> = ({
         const blob = new Blob([svgContent], { type: 'image/svg+xml' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
-        link.download = `${project.name.toLowerCase().replace(/\s+/g, '_')}_${activePiece.shortCode}_VECTOR_${timestamp}.svg`;
+        link.download = `${garmentBaseName}_${activePiece.shortCode.toLowerCase()}_vector.svg`;
         link.href = url;
         document.body.appendChild(link);
         link.click();
@@ -237,6 +296,7 @@ export const ExportModal: React.FC<Props> = ({
       alert('Print export failed. Please check project elements.');
     } finally {
       setIsExporting(false);
+      setExportProgressText('');
     }
   };
 
@@ -254,7 +314,7 @@ export const ExportModal: React.FC<Props> = ({
                 THREADLAB Export Studio
               </h3>
               <p className="text-xs text-[#71717A]">
-                High-resolution 3D mockups and authentic 300 DPI print-ready artwork.
+                High-resolution 3D garment mockups & authentic 300 DPI print-ready production files.
               </p>
             </div>
           </div>
@@ -277,7 +337,7 @@ export const ExportModal: React.FC<Props> = ({
             }`}
           >
             <Camera size={14} />
-            <span>CATEGORY A: 3D MOCKUP EXPORTS</span>
+            <span>A. 3D MOCKUP EXPORTS (MULTI-ANGLE ZIP)</span>
           </button>
           <button
             onClick={() => setActiveCategory('print-artwork')}
@@ -288,7 +348,7 @@ export const ExportModal: React.FC<Props> = ({
             }`}
           >
             <Printer size={14} />
-            <span>CATEGORY B: 2D PRINT ARTWORK (SHOP)</span>
+            <span>B. 2D PRINT FILES (300 DPI SHOP)</span>
           </button>
         </div>
 
@@ -299,35 +359,42 @@ export const ExportModal: React.FC<Props> = ({
           {/* ======================================================== */}
           {activeCategory === '3d-mockup' && (
             <div className="flex flex-col gap-5">
-              {/* Camera Angle Selector */}
+              {/* Camera Angles Selection */}
               <div className="flex flex-col gap-2">
-                <label className="text-xs font-mono font-bold text-[#71717A] uppercase tracking-wider">
-                  View Angle Preset
-                </label>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                  {(
-                    [
-                      { id: 'front', label: 'Front' },
-                      { id: 'back', label: 'Back' },
-                      { id: 'left', label: 'Left Side' },
-                      { id: 'right', label: 'Right Side' },
-                      { id: 'three-quarter', label: '3/4 Angle' },
-                      { id: 'multi-angle', label: 'All 5 Views' },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      onClick={() => setViewAngle(opt.id)}
-                      className={`py-2 px-2 rounded-xl text-xs font-mono font-semibold border transition-all text-center ${
-                        viewAngle === opt.id
-                          ? 'border-black bg-black text-white shadow-subtle'
-                          : 'border-[#E4E4E7] bg-white text-[#71717A] hover:border-[#D4D4D8] hover:text-[#09090B]'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-mono font-bold text-[#71717A] uppercase tracking-wider">
+                    Select 3D Camera Angles ({selectedAngles.length} Selected)
+                  </label>
+                  <button
+                    onClick={selectAllAngles}
+                    className="text-xs font-mono font-bold text-blue-600 hover:underline"
+                  >
+                    Select All 7 Angles
+                  </button>
                 </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {ALL_MOCKUP_ANGLES.map((angle) => {
+                    const isSelected = selectedAngles.includes(angle.id);
+                    return (
+                      <button
+                        key={angle.id}
+                        onClick={() => toggleAngle(angle.id)}
+                        className={`p-2.5 rounded-xl border text-xs font-mono font-semibold flex items-center gap-2 transition-all ${
+                          isSelected
+                            ? 'border-black bg-black text-white shadow-subtle'
+                            : 'border-[#E4E4E7] bg-white text-[#71717A] hover:border-[#D4D4D8] hover:text-[#09090B]'
+                        }`}
+                      >
+                        {isSelected ? <CheckSquare size={14} /> : <Square size={14} />}
+                        <span className="truncate">{angle.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="text-[10px] font-mono text-[#71717A]">
+                  When multiple angles are selected, THREADLAB packages them into a clean <code>.zip</code> archive.
+                </span>
               </div>
 
               {/* Resolution Preset */}
@@ -363,7 +430,7 @@ export const ExportModal: React.FC<Props> = ({
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col gap-2">
                   <label className="text-xs font-mono font-bold text-[#71717A] uppercase tracking-wider">
-                    Background Alpha
+                    Background
                   </label>
                   <div className="flex items-center gap-2">
                     <button
@@ -431,7 +498,7 @@ export const ExportModal: React.FC<Props> = ({
               {/* Print Subtype Tabs */}
               <div className="flex flex-col gap-2">
                 <label className="text-xs font-mono font-bold text-[#71717A] uppercase tracking-wider">
-                  Garment Shop Export Format
+                  Production Format
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <button
@@ -512,7 +579,7 @@ export const ExportModal: React.FC<Props> = ({
               {(printSubtype === 'piece-artwork' || printSubtype === 'svg-vector') && (
                 <div className="flex flex-col gap-2">
                   <label className="text-xs font-mono font-bold text-[#71717A] uppercase tracking-wider">
-                    Select Garment Pattern Piece
+                    Select Pattern Piece ({activePiece.name})
                   </label>
                   <div className="flex flex-wrap gap-1.5">
                     {pieces.map((p) => {
@@ -584,9 +651,9 @@ export const ExportModal: React.FC<Props> = ({
                     </div>
 
                     <div className="flex flex-col gap-0.5 bg-white p-2.5 rounded-lg border border-[#E4E4E7] col-span-2 sm:col-span-1">
-                      <span className="text-[10px] text-[#71717A]">PRINT ARTWORK</span>
+                      <span className="text-[10px] text-[#71717A]">TRANSPARENCY</span>
                       <span className="font-bold text-[#09090B]">
-                        Transparent PNG (No Garment)
+                        Pure Artwork Only (No Garment)
                       </span>
                     </div>
                   </div>
@@ -614,29 +681,40 @@ export const ExportModal: React.FC<Props> = ({
         {/* Footer Actions */}
         <div className="px-6 py-4 border-t border-[#E4E4E7] bg-[#FAFAFA] flex items-center justify-between">
           <div className="text-xs font-mono text-[#71717A]">
-            {activeCategory === '3d-mockup'
-              ? `${resolution.width} × ${resolution.height} px • ${format.toUpperCase()}`
-              : printSubtype === 'piece-artwork'
-              ? `${activePiece.name} • ${calculatedPrintWidthPx} × ${calculatedPrintHeightPx} px • ${targetDpi} DPI`
-              : `${printSubtype.toUpperCase()}`}
+            {isExporting ? (
+              <span className="font-bold text-blue-600 animate-pulse">{exportProgressText}</span>
+            ) : activeCategory === '3d-mockup' ? (
+              `${selectedAngles.length} angle(s) selected • ${resolution.width} × ${resolution.height} px • ${format.toUpperCase()}`
+            ) : printSubtype === 'piece-artwork' ? (
+              `${activePiece.name} • ${calculatedPrintWidthPx} × ${calculatedPrintHeightPx} px • ${targetDpi} DPI`
+            ) : (
+              `${printSubtype.toUpperCase()}`
+            )}
           </div>
 
           <div className="flex items-center gap-3">
             <button
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-[#E4E4E7] bg-white text-xs font-mono font-medium text-[#71717A] hover:text-[#09090B] transition-colors"
+              disabled={isExporting}
+              className="px-4 py-2 rounded-xl border border-[#E4E4E7] bg-white text-xs font-mono font-medium text-[#71717A] hover:text-[#09090B] transition-colors disabled:opacity-50"
             >
               Cancel
             </button>
 
             {activeCategory === '3d-mockup' ? (
               <button
-                onClick={handleDownload3DMockup}
-                disabled={isExporting}
+                onClick={() => handleDownload3DMockups(selectedAngles.length > 1)}
+                disabled={isExporting || selectedAngles.length === 0}
                 className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-black text-white text-xs font-mono font-bold hover:bg-[#27272A] transition-all shadow-subtle disabled:opacity-50"
               >
-                <Download size={14} />
-                <span>{isExporting ? 'CAPTURING 3D...' : 'DOWNLOAD 3D MOCKUP'}</span>
+                {selectedAngles.length > 1 ? <Archive size={14} /> : <Download size={14} />}
+                <span>
+                  {isExporting
+                    ? 'PROCESSING...'
+                    : selectedAngles.length > 1
+                    ? `DOWNLOAD ${selectedAngles.length} ANGLES (ZIP)`
+                    : 'DOWNLOAD 3D MOCKUP'}
+                </span>
               </button>
             ) : (
               <button

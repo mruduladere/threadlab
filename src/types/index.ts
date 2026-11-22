@@ -59,7 +59,15 @@ export interface LightingPreset {
   colorTemp: string;
 }
 
-export type CameraPreset = 'front' | 'back' | 'left' | 'right' | 'three-quarter' | 'reset';
+export type CameraPreset =
+  | 'front'
+  | 'back'
+  | 'left'
+  | 'right'
+  | 'three-quarter'
+  | 'front-right-three-quarter'
+  | 'back-three-quarter'
+  | 'reset';
 
 export interface GarmentConfig {
   id: GarmentType;

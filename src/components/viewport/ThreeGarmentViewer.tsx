@@ -69,6 +69,10 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
           return new THREE.Vector3(2.2, 0, 0);
         case 'three-quarter':
           return new THREE.Vector3(1.5, 0.6, 1.5);
+        case 'front-right-three-quarter':
+          return new THREE.Vector3(-1.5, 0.6, 1.5);
+        case 'back-three-quarter':
+          return new THREE.Vector3(1.5, 0.6, -1.5);
         case 'reset':
         default:
           return new THREE.Vector3(0, 0, 2.2);

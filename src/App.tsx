@@ -3,7 +3,6 @@ import { ProjectState, CameraPreset, GarmentType, PatternRegionId } from './type
 import { DEFAULT_PROJECT, PATTERN_PIECES_BY_GARMENT } from './constants/presets';
 import { saveProjectToStorage } from './utils/storage';
 import { TopNav } from './components/navigation/TopNav';
-import { GarmentLibrary } from './components/sidebar/GarmentLibrary';
 import { ThreeGarmentViewer, ViewportHandle } from './components/viewport/ThreeGarmentViewer';
 import { PatternEditor2D } from './components/editor2d/PatternEditor2D';
 import { PropertiesPanel } from './components/sidebar/PropertiesPanel';
@@ -93,7 +92,7 @@ export function App() {
     const newProj: ProjectState = {
       ...DEFAULT_PROJECT,
       id: 'project-' + Date.now(),
-      name: `${garmentId.toUpperCase().replace('-', ' ')} MOCKUP`,
+      name: `${garmentId.toUpperCase().replace('-', ' ')} DESIGN`,
       garment: garmentId,
       activeRegion: pieces[0]?.id || 'front',
       createdAt: Date.now(),
@@ -108,6 +107,25 @@ export function App() {
     setHistory([newProj]);
     setHistoryIndex(0);
     setViewState('studio');
+  };
+
+  const handleChangeGarmentInStudio = (garmentId: GarmentType) => {
+    const pieces = PATTERN_PIECES_BY_GARMENT[garmentId] || PATTERN_PIECES_BY_GARMENT['oversized-tee'];
+    const validPieceIds = new Set(pieces.map((p) => p.id));
+
+    // Remap any elements on pieces that don't exist on the new garment to 'front'
+    const updatedElements = project.elements.map((el) => {
+      if (!validPieceIds.has(el.regionId)) {
+        return { ...el, regionId: 'front' as PatternRegionId };
+      }
+      return el;
+    });
+
+    handleUpdateProject({
+      garment: garmentId,
+      activeRegion: validPieceIds.has(project.activeRegion) ? project.activeRegion : pieces[0]?.id || 'front',
+      elements: updatedElements,
+    });
   };
 
   const handleLoadProject = (loaded: ProjectState) => {
@@ -207,17 +225,12 @@ export function App() {
         onOpenProjectsModal={() => setIsProjectModalOpen(true)}
         onOpenExportModal={() => setIsExportModalOpen(true)}
         onReturnToDashboard={() => setViewState('dashboard')}
+        onChangeGarment={handleChangeGarmentInStudio}
         isSaving={isSaving}
       />
 
-      {/* 2. Main Studio Workspace (Left Sidebar + Center Workspaces + Right Sidebar) */}
+      {/* 2. Main Studio Workspace: 2D Pattern Editor + 3D Viewport + Properties Panel */}
       <main className="flex-1 flex overflow-hidden relative">
-        {/* Left Sidebar: Garment Library */}
-        <GarmentLibrary
-          selectedGarment={project.garment}
-          onSelectGarment={(garment: GarmentType) => handleUpdateProject({ garment })}
-        />
-
         {/* Center Workspace Panels */}
         <section className="flex-1 h-full relative overflow-hidden flex">
           {/* A. 2D FLAT GARMENT EDITOR */}

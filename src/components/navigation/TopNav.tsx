@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ProjectState } from '../../types';
+import { ProjectState, GarmentType } from '../../types';
+import { GARMENTS } from '../../constants/presets';
 import {
   Undo2,
   Redo2,
@@ -12,6 +13,8 @@ import {
   Square,
   Box,
   LayoutGrid,
+  ChevronDown,
+  Shirt,
 } from 'lucide-react';
 
 interface Props {
@@ -24,7 +27,8 @@ interface Props {
   onSave: () => void;
   onOpenProjectsModal: () => void;
   onOpenExportModal: () => void;
-  onReturnToDashboard?: () => void;
+  onReturnToDashboard: () => void;
+  onChangeGarment: (garment: GarmentType) => void;
   isSaving: boolean;
 }
 
@@ -39,10 +43,14 @@ export const TopNav: React.FC<Props> = ({
   onOpenProjectsModal,
   onOpenExportModal,
   onReturnToDashboard,
+  onChangeGarment,
   isSaving,
 }) => {
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [tempTitle, setTempTitle] = useState(project.name);
+  const [isGarmentMenuOpen, setIsGarmentMenuOpen] = useState(false);
+
+  const activeGarment = GARMENTS.find((g) => g.id === project.garment) || GARMENTS[0];
 
   const handleSaveTitle = () => {
     if (tempTitle.trim()) {
@@ -55,31 +63,75 @@ export const TopNav: React.FC<Props> = ({
 
   return (
     <header className="h-14 border-b border-[#E4E4E7] bg-white flex items-center justify-between px-5 select-none z-30 shrink-0">
-      {/* Left: Brand Wordmark, Dashboard return & Editable Title */}
-      <div className="flex items-center gap-5">
-        {onReturnToDashboard && (
-          <button
-            onClick={onReturnToDashboard}
-            title="Return to Garment Catalog Dashboard"
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E4E4E7] text-xs font-mono font-semibold text-[#71717A] hover:text-[#09090B] hover:bg-[#F4F4F6] transition-all"
-          >
-            <LayoutGrid size={13} />
-            <span>CATALOG</span>
-          </button>
-        )}
+      {/* Left: Brand Wordmark, Back to Dashboard & Change Garment */}
+      <div className="flex items-center gap-4">
+        {/* Back to Dashboard Button */}
+        <button
+          onClick={onReturnToDashboard}
+          title="Return to Garment Catalog Dashboard"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E4E7] text-xs font-mono font-semibold text-[#09090B] bg-[#F4F4F6] hover:bg-[#E4E4E7] transition-all shadow-subtle"
+        >
+          <LayoutGrid size={13} />
+          <span>← DASHBOARD</span>
+        </button>
 
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 bg-black text-white flex items-center justify-center rounded-sm font-black text-sm tracking-tighter">
-            TL
-          </div>
-          <div className="flex flex-col">
-            <span className="font-extrabold text-[15px] tracking-[0.22em] text-[#09090B] font-mono leading-none">
-              THREADLAB
+        <div className="h-4 w-[1px] bg-[#E4E4E7]" />
+
+        {/* Change Garment Dropdown */}
+        <div className="relative">
+          <button
+            onClick={() => setIsGarmentMenuOpen(!isGarmentMenuOpen)}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#E4E4E7] bg-white text-xs font-mono font-semibold text-[#09090B] hover:bg-[#F4F4F6] transition-all shadow-subtle"
+          >
+            <Shirt size={13} />
+            <span>{activeGarment.name}</span>
+            <span className="text-[10px] text-[#71717A] bg-[#F4F4F6] px-1.5 py-0.5 rounded border border-[#E4E4E7]">
+              {activeGarment.gsm}
             </span>
-            <span className="text-[9px] font-mono tracking-widest text-[#71717A] mt-0.5">
-              3D STUDIO
-            </span>
-          </div>
+            <ChevronDown size={12} className="text-[#71717A]" />
+          </button>
+
+          {isGarmentMenuOpen && (
+            <div className="absolute top-full left-0 mt-1.5 w-64 bg-white rounded-xl border border-[#E4E4E7] shadow-float p-1.5 z-50 flex flex-col gap-1">
+              <span className="text-[10px] font-mono uppercase text-[#71717A] px-2.5 py-1 font-bold">
+                Switch 3D Garment
+              </span>
+              {GARMENTS.map((g) => (
+                <button
+                  key={g.id}
+                  onClick={() => {
+                    onChangeGarment(g.id);
+                    setIsGarmentMenuOpen(false);
+                  }}
+                  className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-mono text-left transition-all ${
+                    g.id === project.garment
+                      ? 'bg-black text-white font-bold'
+                      : 'text-[#09090B] hover:bg-[#F4F4F6]'
+                  }`}
+                >
+                  <div className="flex flex-col">
+                    <span>{g.name}</span>
+                    <span
+                      className={`text-[10px] ${
+                        g.id === project.garment ? 'text-[#D4D4D8]' : 'text-[#71717A]'
+                      }`}
+                    >
+                      {g.fit}
+                    </span>
+                  </div>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.5 rounded ${
+                      g.id === project.garment
+                        ? 'bg-white/20 text-white'
+                        : 'bg-[#F4F4F6] text-[#71717A]'
+                    }`}
+                  >
+                    {g.gsm}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="h-4 w-[1px] bg-[#E4E4E7]" />
