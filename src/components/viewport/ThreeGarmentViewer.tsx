@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ProjectState, CameraPreset } from '../../types';
 import { FABRICS, LIGHTING_PRESETS, GARMENTS, PRINT_FINISHES } from '../../constants/presets';
 import { GarmentTextureCompositor } from '../../utils/textureCompositor';
-import { RotateCw, Compass, AlertCircle, RefreshCw } from 'lucide-react';
+import { RotateCw, Compass, AlertCircle } from 'lucide-react';
 
 export interface ViewportHandle {
   captureMockup: (options: {
@@ -13,8 +13,14 @@ export interface ViewportHandle {
     height?: number;
     transparent?: boolean;
     format?: 'png' | 'jpeg';
+    cameraAngle?: CameraPreset;
   }) => Promise<string>;
+  captureMultiAngle: (
+    angles: CameraPreset[],
+    options: { width?: number; height?: number; transparent?: boolean }
+  ) => Promise<{ angle: CameraPreset; dataUrl: string }[]>;
   getTextureAtlasDataUrl: () => string;
+  getCompositor: () => GarmentTextureCompositor | null;
   setCameraPreset: (preset: CameraPreset) => void;
   zoom: (delta: number) => void;
 }
@@ -51,6 +57,24 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
     const [modelError, setModelError] = useState<string | null>(null);
     const [polyCount, setPolyCount] = useState<number>(0);
 
+    const getCameraPositionForAngle = (angle: CameraPreset): THREE.Vector3 => {
+      switch (angle) {
+        case 'front':
+          return new THREE.Vector3(0, 0, 2.2);
+        case 'back':
+          return new THREE.Vector3(0, 0, -2.2);
+        case 'left':
+          return new THREE.Vector3(-2.2, 0, 0);
+        case 'right':
+          return new THREE.Vector3(2.2, 0, 0);
+        case 'three-quarter':
+          return new THREE.Vector3(1.5, 0.6, 1.5);
+        case 'reset':
+        default:
+          return new THREE.Vector3(0, 0, 2.2);
+      }
+    };
+
     // Expose methods to parent via ref
     useImperativeHandle(ref, () => ({
       async captureMockup(options) {
@@ -68,8 +92,14 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
         const originalWidth = renderer.domElement.width;
         const originalHeight = renderer.domElement.height;
         const originalAspect = camera.aspect;
+        const originalPos = camera.position.clone();
         const originalClearColor = renderer.getClearColor(new THREE.Color());
         const originalClearAlpha = renderer.getClearAlpha();
+
+        if (options.cameraAngle) {
+          camera.position.copy(getCameraPositionForAngle(options.cameraAngle));
+          camera.lookAt(0, 0, 0);
+        }
 
         renderer.setSize(targetW, targetH, false);
         camera.aspect = targetW / targetH;
@@ -85,8 +115,10 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
         const mime = options.format === 'jpeg' ? 'image/jpeg' : 'image/png';
         const dataUrl = renderer.domElement.toDataURL(mime, 0.95);
 
+        // Restore viewport state
         renderer.setSize(originalWidth, originalHeight, false);
         camera.aspect = originalAspect;
+        camera.position.copy(originalPos);
         camera.updateProjectionMatrix();
         renderer.setClearColor(originalClearColor, originalClearAlpha);
         if (shadowPlaneRef.current) shadowPlaneRef.current.visible = true;
@@ -95,9 +127,25 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
         return dataUrl;
       },
 
+      async captureMultiAngle(angles, options) {
+        const results: { angle: CameraPreset; dataUrl: string }[] = [];
+        for (const angle of angles) {
+          const dataUrl = await (this as any).captureMockup({
+            ...options,
+            cameraAngle: angle,
+          });
+          results.push({ angle, dataUrl });
+        }
+        return results;
+      },
+
       getTextureAtlasDataUrl() {
         if (!compositorRef.current) return '';
         return compositorRef.current.getTextureAtlasDataUrl();
+      },
+
+      getCompositor() {
+        return compositorRef.current;
       },
 
       setCameraPreset(preset: CameraPreset) {
@@ -119,30 +167,7 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
       const cam = cameraRef.current;
       const controls = controlsRef.current;
 
-      let targetPos = new THREE.Vector3(0, 0, 2.2);
-
-      switch (preset) {
-        case 'front':
-          targetPos.set(0, 0, 2.2);
-          break;
-        case 'back':
-          targetPos.set(0, 0, -2.2);
-          break;
-        case 'left':
-          targetPos.set(-2.2, 0, 0);
-          break;
-        case 'right':
-          targetPos.set(2.2, 0, 0);
-          break;
-        case 'three-quarter':
-          targetPos.set(1.5, 0.6, 1.5);
-          break;
-        case 'reset':
-        default:
-          targetPos.set(0, 0, 2.2);
-          break;
-      }
-
+      const targetPos = getCameraPositionForAngle(preset);
       const startPos = cam.position.clone();
       const startTime = performance.now();
       const duration = 650; // ms
@@ -205,11 +230,11 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
       controlsRef.current = controls;
 
       // Studio Lighting Rigs
-      const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
       scene.add(ambientLight);
       ambientLightRef.current = ambientLight;
 
-      const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.5);
       keyLight.position.set(2.5, 4, 3);
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.width = 2048;
@@ -218,7 +243,7 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
       scene.add(keyLight);
       keyLightRef.current = keyLight;
 
-      const fillLight = new THREE.DirectionalLight(0xffffff, 0.6);
+      const fillLight = new THREE.DirectionalLight(0xffffff, 0.7);
       fillLight.position.set(-3, 1, 2);
       scene.add(fillLight);
       fillLightRef.current = fillLight;
@@ -230,7 +255,7 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
 
       // Ground Shadow Plane
       const shadowPlaneGeo = new THREE.PlaneGeometry(10, 10);
-      const shadowPlaneMat = new THREE.ShadowMaterial({ opacity: 0.18 });
+      const shadowPlaneMat = new THREE.ShadowMaterial({ opacity: 0.16 });
       const shadowPlane = new THREE.Mesh(shadowPlaneGeo, shadowPlaneMat);
       shadowPlane.rotation.x = -Math.PI / 2;
       shadowPlane.position.y = -0.92;
@@ -319,19 +344,52 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
           const model = gltf.scene;
           let totalTriangles = 0;
 
+          // Orientation adjustments for specific models:
+          // classic_tshirt was modeled with Z up
+          if (project.garment === 'classic-tee') {
+            model.rotation.x = -Math.PI / 2;
+          }
+
+          // In heavy-hoodie, Marvelous Designer exported raw UVs from [-0.5144, 0.2677] and [-0.3520, 0.4382].
+          // We normalize the UV attribute on all meshes so it is strictly in [0, 1] range matching pattern layout.
+          if (project.garment === 'heavy-hoodie') {
+            const uMin = -0.514442;
+            const uSpan = 0.267705 - uMin;
+            const vMin = -0.352018;
+            const vSpan = 0.438203 - vMin;
+
+            model.traverse((child) => {
+              if ((child as THREE.Mesh).isMesh) {
+                const mesh = child as THREE.Mesh;
+                const geom = mesh.geometry;
+                if (geom && geom.attributes.uv) {
+                  const uvAttr = geom.attributes.uv;
+                  for (let i = 0; i < uvAttr.count; i++) {
+                    const u = uvAttr.getX(i);
+                    const v = uvAttr.getY(i);
+                    uvAttr.setXY(i, (u - uMin) / uSpan, (v - vMin) / vSpan);
+                  }
+                  uvAttr.needsUpdate = true;
+                }
+              }
+            });
+          }
+
           // Compute bounding box to center and scale uniformly
+          model.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(model);
           const size = new THREE.Vector3();
           box.getSize(size);
           const maxDim = Math.max(size.x, size.y, size.z);
-          // Scale to fit viewport naturally (around 1.6 to 1.7 units)
+          // Scale to fit viewport naturally (around 1.65 units)
           const scale = 1.65 / maxDim;
           model.scale.set(scale, scale, scale);
 
-          // Center bounding box at origin
+          // Re-center bounding box at origin
+          box.setFromObject(model);
           const center = new THREE.Vector3();
           box.getCenter(center);
-          model.position.set(-center.x * scale, -center.y * scale - 0.05, -center.z * scale);
+          model.position.set(-center.x, -center.y - 0.05, -center.z);
 
           // Apply material to garment meshes
           model.traverse((child) => {
@@ -340,8 +398,12 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
               mesh.castShadow = true;
               mesh.receiveShadow = true;
 
-              // If it's a minor trim/zipper/slider part, give it accent metal or dark plastic
-              if (mesh.name.toLowerCase().includes('slider') || mesh.name.toLowerCase().includes('string')) {
+              // Trims/zipper/slider part get accent dark metal
+              if (
+                mesh.name.toLowerCase().includes('slider') ||
+                mesh.name.toLowerCase().includes('string') ||
+                mesh.name.toLowerCase().includes('zipper')
+              ) {
                 mesh.material = new THREE.MeshStandardMaterial({
                   color: 0x222222,
                   roughness: 0.3,

@@ -96,6 +96,17 @@ export async function loadProjectById(id: string): Promise<ProjectState | null> 
   }
 }
 
+export async function getStoredProjects(): Promise<ProjectState[]> {
+  try {
+    const list = await loadProjectsList();
+    const loaded = await Promise.all(list.map((item) => loadProjectById(item.id)));
+    return loaded.filter((p): p is ProjectState => p !== null);
+  } catch (err) {
+    console.warn('Failed to load stored projects:', err);
+    return [];
+  }
+}
+
 export async function deleteProjectFromStorage(id: string): Promise<void> {
   try {
     const db = await openDB();

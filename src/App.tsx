@@ -10,8 +10,10 @@ import { PropertiesPanel } from './components/sidebar/PropertiesPanel';
 import { BottomToolbar } from './components/toolbar/BottomToolbar';
 import { ExportModal } from './components/modals/ExportModal';
 import { ProjectModal } from './components/modals/ProjectModal';
+import { GarmentSelectionDashboard } from './components/dashboard/GarmentSelectionDashboard';
 
 export function App() {
+  const [viewState, setViewState] = useState<'dashboard' | 'studio'>('dashboard');
   const [project, setProject] = useState<ProjectState>(DEFAULT_PROJECT);
   const [history, setHistory] = useState<ProjectState[]>([DEFAULT_PROJECT]);
   const [historyIndex, setHistoryIndex] = useState<number>(0);
@@ -77,16 +79,42 @@ export function App() {
       name: 'UNTITLED MOCKUP',
       createdAt: Date.now(),
       updatedAt: Date.now(),
+      elements: [],
+      selectedElementId: null,
     };
     setProject(newProj);
     setHistory([newProj]);
     setHistoryIndex(0);
+    setViewState('studio');
+  };
+
+  const handleSelectGarmentFromDashboard = (garmentId: GarmentType) => {
+    const pieces = PATTERN_PIECES_BY_GARMENT[garmentId] || PATTERN_PIECES_BY_GARMENT['oversized-tee'];
+    const newProj: ProjectState = {
+      ...DEFAULT_PROJECT,
+      id: 'project-' + Date.now(),
+      name: `${garmentId.toUpperCase().replace('-', ' ')} MOCKUP`,
+      garment: garmentId,
+      activeRegion: pieces[0]?.id || 'front',
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      elements: DEFAULT_PROJECT.elements.map((el) => ({
+        ...el,
+        regionId: 'front',
+      })),
+      selectedElementId: DEFAULT_PROJECT.elements[0]?.id || null,
+    };
+    setProject(newProj);
+    setHistory([newProj]);
+    setHistoryIndex(0);
+    setViewState('studio');
   };
 
   const handleLoadProject = (loaded: ProjectState) => {
     setProject(loaded);
     setHistory([loaded]);
     setHistoryIndex(0);
+    setViewState('studio');
   };
 
   // Focus 3D camera to correspond with selected 2D pattern piece
@@ -103,6 +131,7 @@ export function App() {
   // Keyboard shortcuts (Ctrl+Z, Ctrl+Y, Ctrl+S, Delete, Ctrl+D)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (viewState !== 'studio') return;
       const targetTag = (e.target as HTMLElement).tagName;
       const isInput = targetTag === 'INPUT' || targetTag === 'TEXTAREA';
 
@@ -128,8 +157,8 @@ export function App() {
               ...selected,
               id: 'element-' + Date.now(),
               name: selected.name + ' (Copy)',
-              x: selected.x + 3,
-              y: selected.y + 3,
+              x: selected.x + 2,
+              y: selected.y + 2,
               zIndex: project.elements.length + 1,
             };
             handleUpdateProject({
@@ -148,9 +177,21 @@ export function App() {
         }
       }
     };
+
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [historyIndex, history, project]);
+  }, [historyIndex, history, project, viewState]);
+
+  // If in Dashboard view, render the GarmentSelectionDashboard
+  if (viewState === 'dashboard') {
+    return (
+      <GarmentSelectionDashboard
+        onSelectGarment={handleSelectGarmentFromDashboard}
+        onOpenProject={handleLoadProject}
+        onNewBlankProject={handleNewProject}
+      />
+    );
+  }
 
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#F6F6F7]">
@@ -165,6 +206,7 @@ export function App() {
         onSave={handleSave}
         onOpenProjectsModal={() => setIsProjectModalOpen(true)}
         onOpenExportModal={() => setIsExportModalOpen(true)}
+        onReturnToDashboard={() => setViewState('dashboard')}
         isSaving={isSaving}
       />
 

@@ -68,10 +68,21 @@ export interface GarmentConfig {
   badge: string;
   gsm: string;
   fit: string;
+  category: 'tee' | 'fleece';
   modelUrl: string;
   modelAvailable: boolean;
   notes: string;
   pieces: PatternRegionId[];
+}
+
+export interface UVMappingConfig {
+  centerU: number;
+  centerV: number;
+  spanU: number;
+  spanV: number;
+  flipX?: boolean;
+  flipY?: boolean;
+  rotation?: number; // radians offset if UV is turned
 }
 
 export interface PatternPieceConfig {
@@ -91,6 +102,7 @@ export interface PatternPieceConfig {
     vMin: number;
     vMax: number;
   };
+  uvMapping: UVMappingConfig;
   svgPath: string;           // SVG path representing calibrated pattern shape
 }
 
@@ -111,4 +123,42 @@ export interface ProjectState {
   backgroundColor: string;
   autoRotate: boolean;
   viewMode: 'split' | '2d-only' | '3d-only';
+}
+
+export interface PrintManifest {
+  studio: string;
+  version: string;
+  exportedAt: string;
+  project: {
+    id: string;
+    name: string;
+    garment: string;
+    garmentName: string;
+    colorHex: string;
+    fabric: string;
+    printFinish: string;
+  };
+  specifications: {
+    dpi: number;
+    units: string;
+    colorSpace: string;
+  };
+  patternPieces: {
+    pieceId: string;
+    name: string;
+    widthCm: number;
+    heightCm: number;
+    elements: {
+      id: string;
+      type: string;
+      name: string;
+      xCm: number;
+      yCm: number;
+      widthCm: number;
+      heightCm: number;
+      rotationDeg: number;
+      scale: number;
+      opacity: number;
+    }[];
+  }[];
 }

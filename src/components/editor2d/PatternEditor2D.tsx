@@ -21,6 +21,7 @@ import {
   Maximize2,
   Layers,
   Ruler,
+  CornerDownRight,
 } from 'lucide-react';
 
 interface Props {
@@ -35,6 +36,7 @@ export const PatternEditor2D: React.FC<Props> = ({
   onFocusCameraToRegion,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -52,8 +54,8 @@ export const PatternEditor2D: React.FC<Props> = ({
   }, [pieces, project.activeRegion]);
 
   // Canvas Viewport Transform (Zoom & Pan)
-  const [zoom, setZoom] = useState<number>(0.85);
-  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 30, y: 30 });
+  const [zoom, setZoom] = useState<number>(0.82);
+  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 40, y: 30 });
   const [isPanning, setIsPanning] = useState<boolean>(false);
   const [startPan, setStartPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
@@ -87,9 +89,9 @@ export const PatternEditor2D: React.FC<Props> = ({
 
   // Fit to View Calculation
   const fitToView = () => {
-    if (!containerRef.current) return;
-    const containerW = containerRef.current.clientWidth;
-    const containerH = containerRef.current.clientHeight;
+    if (!boardRef.current) return;
+    const containerW = boardRef.current.clientWidth;
+    const containerH = boardRef.current.clientHeight;
 
     let minX = Infinity;
     let maxX = -Infinity;
@@ -105,12 +107,12 @@ export const PatternEditor2D: React.FC<Props> = ({
       maxY = Math.max(maxY, piece.canvasY + halfH);
     }
 
-    const padding = 60;
+    const padding = 50;
     const totalW = maxX - minX + padding * 2;
     const totalH = maxY - minY + padding * 2;
 
-    const scaleX = (containerW - 40) / totalW;
-    const scaleY = (containerH - 70) / totalH;
+    const scaleX = (containerW - 30) / totalW;
+    const scaleY = (containerH - 40) / totalH;
     const newZoom = Math.max(0.35, Math.min(1.2, Math.min(scaleX, scaleY)));
 
     const centerX = (minX + maxX) / 2;
@@ -119,7 +121,7 @@ export const PatternEditor2D: React.FC<Props> = ({
     setZoom(newZoom);
     setPan({
       x: containerW / 2 - centerX * newZoom,
-      y: containerH / 2 - centerY * newZoom + 15,
+      y: containerH / 2 - centerY * newZoom + 10,
     });
   };
 
@@ -127,9 +129,22 @@ export const PatternEditor2D: React.FC<Props> = ({
   useEffect(() => {
     const timer = setTimeout(() => {
       fitToView();
-    }, 100);
+    }, 120);
     return () => clearTimeout(timer);
   }, [project.garment]);
+
+  // Mouse wheel zoom
+  useEffect(() => {
+    const el = boardRef.current;
+    if (!el) return;
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const zoomFactor = e.deltaY < 0 ? 1.06 : 0.94;
+      setZoom((z) => Math.max(0.3, Math.min(2.5, z * zoomFactor)));
+    };
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    return () => el.removeEventListener('wheel', handleWheel);
+  }, []);
 
   // Helper to convert screen mouse event to SVG board coordinates
   const getSVGPoint = (e: React.MouseEvent | MouseEvent) => {
@@ -161,7 +176,7 @@ export const PatternEditor2D: React.FC<Props> = ({
       const img = new Image();
       img.onload = () => {
         const aspect = img.width / img.height;
-        let wCm = 24; // Default 24 cm width
+        let wCm = 24;
         let hCm = wCm / aspect;
         if (hCm > 32) {
           hCm = 32;
@@ -207,7 +222,7 @@ export const PatternEditor2D: React.FC<Props> = ({
       fontFamily: 'Space Grotesk',
       fontSize: 28,
       fontWeight: 'bold',
-      color: project.garmentColor === '#111112' ? '#FFFFFF' : '#111112',
+      color: project.garmentColor === '#18181B' ? '#FFFFFF' : '#09090B',
       x: 0,
       y: 0,
       width: 28,
@@ -231,8 +246,8 @@ export const PatternEditor2D: React.FC<Props> = ({
       ...selectedElement,
       id: 'element-' + Date.now(),
       name: selectedElement.name + ' (Copy)',
-      x: selectedElement.x + 3,
-      y: selectedElement.y + 3,
+      x: selectedElement.x + 2,
+      y: selectedElement.y + 2,
       zIndex: project.elements.length + 1,
     };
     onUpdateProject({
@@ -428,7 +443,7 @@ export const PatternEditor2D: React.FC<Props> = ({
 
               <button
                 onClick={handleDelete}
-                title="Delete Element"
+                title="Delete Element (Delete)"
                 className="p-1.5 rounded hover:bg-red-50 text-red-600 border border-red-200"
               >
                 <Trash2 size={13} />
@@ -478,6 +493,7 @@ export const PatternEditor2D: React.FC<Props> = ({
 
       {/* 2D Interactive Pattern Workspace (Calibrated Centimetre SVG Board) */}
       <div
+        ref={boardRef}
         className="flex-1 w-full h-full relative cursor-default overflow-hidden"
         onMouseDown={handleMouseDownBackground}
       >
@@ -488,13 +504,13 @@ export const PatternEditor2D: React.FC<Props> = ({
           preserveAspectRatio="xMidYMid slice"
         >
           {/* Background capture plane */}
-          <rect id="editor-bg" width="1400" height="900" fill="#F4F4F6" />
+          <rect id="editor-bg" x="-2000" y="-2000" width="5000" height="5000" fill="#F6F6F7" />
 
-          {/* Master Zoom and Pan Group */}
+          {/* Calibrated Transform Layer */}
           <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
-            {/* 1. CALIBRATED CENTIMETRE GRID (1 cm minor, 5 cm major) */}
+            {/* 1. CALIBRATED CENTIMETRE GRID */}
             <defs>
-              {/* Minor grid pattern: 1 cm = PX_PER_CM = 5px */}
+              {/* Minor grid pattern: 1 cm = 5px */}
               <pattern
                 id="cm-minor-grid"
                 width={PX_PER_CM}
@@ -568,9 +584,9 @@ export const PatternEditor2D: React.FC<Props> = ({
                   {/* Pattern Piece Header Badge with Real Physical Dimensions in CM */}
                   <g transform={`translate(0, ${-heightPx / 2 - 28})`}>
                     <rect
-                      x="-95"
+                      x="-100"
                       y="-12"
-                      width="190"
+                      width="200"
                       height="24"
                       rx="12"
                       fill={isSelectedPiece ? '#09090B' : '#FFFFFF'}
@@ -781,9 +797,9 @@ export const PatternEditor2D: React.FC<Props> = ({
           </g>
         </svg>
 
-        {/* Floating Quick Inspector with Real Centimetre Units */}
+        {/* Floating Quick Inspector with Real Centimetre Units & Piece Mover */}
         {selectedElement && (
-          <div className="absolute bottom-4 left-4 bg-white/95 backdrop-blur-md px-4 py-2.5 rounded-xl border border-[#E4E4E7] shadow-float z-20 flex items-center gap-4 text-xs font-mono">
+          <div className="absolute bottom-4 left-4 bg-white/95 backdrop-blur-md px-4 py-2.5 rounded-xl border border-[#E4E4E7] shadow-float z-20 flex flex-wrap items-center gap-3 text-xs font-mono">
             <div className="flex items-center gap-1.5">
               <span className="text-[#71717A]">Element:</span>
               <span className="font-bold text-[#09090B]">{selectedElement.name}</span>
@@ -791,7 +807,30 @@ export const PatternEditor2D: React.FC<Props> = ({
 
             <div className="h-4 w-[1px] bg-[#E4E4E7]" />
 
+            {/* Target Pattern Piece Selector */}
             <div className="flex items-center gap-1.5">
+              <span className="text-[#71717A]">Piece:</span>
+              <select
+                value={selectedElement.regionId}
+                onChange={(e) => {
+                  const targetPiece = e.target.value as PatternRegionId;
+                  updateSelectedElement({ regionId: targetPiece, x: 0, y: 0 });
+                  onUpdateProject({ activeRegion: targetPiece });
+                  onFocusCameraToRegion(targetPiece);
+                }}
+                className="px-2 py-0.5 border border-[#E4E4E7] rounded text-xs font-mono font-bold bg-[#F4F4F6] text-[#09090B]"
+              >
+                {pieces.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="h-4 w-[1px] bg-[#E4E4E7]" />
+
+            <div className="flex items-center gap-1">
               <span className="text-[#71717A]">X:</span>
               <input
                 type="number"
@@ -799,12 +838,12 @@ export const PatternEditor2D: React.FC<Props> = ({
                 onChange={(e) =>
                   updateSelectedElement({ x: parseFloat(e.target.value) || 0 })
                 }
-                className="w-14 px-1.5 py-0.5 border border-[#E4E4E7] rounded text-center font-bold"
+                className="w-12 px-1 py-0.5 border border-[#E4E4E7] rounded text-center font-bold"
               />
               <span className="text-[#A1A1AA]">cm</span>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               <span className="text-[#71717A]">Y:</span>
               <input
                 type="number"
@@ -812,34 +851,22 @@ export const PatternEditor2D: React.FC<Props> = ({
                 onChange={(e) =>
                   updateSelectedElement({ y: parseFloat(e.target.value) || 0 })
                 }
-                className="w-14 px-1.5 py-0.5 border border-[#E4E4E7] rounded text-center font-bold"
+                className="w-12 px-1 py-0.5 border border-[#E4E4E7] rounded text-center font-bold"
               />
               <span className="text-[#A1A1AA]">cm</span>
             </div>
 
-            <div className="flex items-center gap-1.5">
-              <span className="text-[#71717A]">Width:</span>
+            <div className="flex items-center gap-1">
+              <span className="text-[#71717A]">W:</span>
               <span className="font-bold">
                 {Math.round(selectedElement.width * selectedElement.scale)} cm
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               <span className="text-[#71717A]">Rot:</span>
               <span className="font-bold">{selectedElement.rotation}°</span>
             </div>
-
-            {selectedElement.type === 'text' && (
-              <div className="flex items-center gap-1.5">
-                <span className="text-[#71717A]">Text:</span>
-                <input
-                  type="text"
-                  value={selectedElement.text || ''}
-                  onChange={(e) => updateSelectedElement({ text: e.target.value })}
-                  className="w-28 px-1.5 py-0.5 border border-[#E4E4E7] rounded font-bold"
-                />
-              </div>
-            )}
           </div>
         )}
       </div>
