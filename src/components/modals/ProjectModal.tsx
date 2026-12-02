@@ -71,31 +71,31 @@ export const ProjectModal: React.FC<Props> = ({
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 select-none">
-      <div className="bg-white rounded-2xl border border-[#E4E4E7] shadow-float w-full max-w-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[80vh]">
+      <div className="bg-[#171A23] rounded-2xl border border-[#292E3A] shadow-float w-full max-w-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[80vh]">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-[#E4E4E7] flex items-center justify-between bg-[#FAFAFA]">
+        <div className="px-6 py-4 border-b border-[#292E3A] flex items-center justify-between bg-[#11141C]">
           <div className="flex items-center gap-2.5">
-            <FolderOpen size={18} className="text-[#09090B]" />
+            <FolderOpen size={18} className="text-[#F3F4F6]" />
             <div>
-              <h3 className="font-mono text-sm font-bold text-[#09090B] uppercase tracking-wider">
+              <h3 className="font-mono text-sm font-bold text-[#F3F4F6] uppercase tracking-wider">
                 Saved Projects
               </h3>
-              <p className="text-xs text-[#71717A]">
+              <p className="text-xs text-[#9CA3AF]">
                 Locally saved designs stored in IndexedDB browser storage.
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-[#E4E4E7] text-[#71717A] hover:text-[#09090B] transition-colors"
+            className="p-1.5 rounded-full hover:bg-[#292E3A] text-[#9CA3AF] hover:text-[#F3F4F6] transition-colors"
           >
             <X size={16} />
           </button>
         </div>
 
         {/* Action bar: New Project */}
-        <div className="p-4 border-b border-[#E4E4E7] bg-white flex justify-between items-center">
-          <span className="text-xs font-mono text-[#71717A]">
+        <div className="p-4 border-b border-[#292E3A] bg-[#171A23] flex justify-between items-center">
+          <span className="text-xs font-mono text-[#9CA3AF]">
             {projectsList.length} saved project{projectsList.length !== 1 ? 's' : ''}
           </span>
           <button
@@ -103,7 +103,7 @@ export const ProjectModal: React.FC<Props> = ({
               onNewProject();
               onClose();
             }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black text-white text-xs font-mono font-medium hover:bg-[#27272A] transition-colors shadow-subtle"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#8B5CF6] text-white text-xs font-mono font-medium hover:bg-[#A78BFA] transition-colors shadow-subtle"
           >
             <Plus size={14} />
             <span>New Design Project</span>
@@ -113,11 +113,11 @@ export const ProjectModal: React.FC<Props> = ({
         {/* Project List */}
         <div className="p-4 flex-1 overflow-y-auto space-y-2">
           {isLoading ? (
-            <div className="py-12 text-center text-xs font-mono text-[#71717A]">
+            <div className="py-12 text-center text-xs font-mono text-[#9CA3AF]">
               Loading saved projects...
             </div>
           ) : projectsList.length === 0 ? (
-            <div className="py-12 text-center text-xs font-mono text-[#71717A] space-y-2">
+            <div className="py-12 text-center text-xs font-mono text-[#9CA3AF] space-y-2">
               <Shirt size={28} className="mx-auto text-[#D4D4D8]" />
               <p>No saved projects yet. Click "Save" in the top bar to save your design.</p>
             </div>
@@ -138,25 +138,25 @@ export const ProjectModal: React.FC<Props> = ({
                   className={`p-3.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
                     isCurrent
                       ? 'border-black bg-[#FBFBFC] ring-1 ring-black'
-                      : 'border-[#E4E4E7] hover:border-[#D4D4D8] hover:bg-[#FAFAFA]'
+                      : 'border-[#292E3A] hover:border-[#292E3A] hover:bg-[#11141C]'
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-[#F4F4F6] border border-[#E4E4E7] flex items-center justify-center text-[#09090B]">
+                    <div className="w-10 h-10 rounded-lg bg-[#1E222D] border border-[#292E3A] flex items-center justify-center text-[#F3F4F6]">
                       <Shirt size={18} />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-[#09090B]">
+                        <span className="font-mono text-xs font-bold text-[#F3F4F6]">
                           {item.name}
                         </span>
                         {isCurrent && (
-                          <span className="text-[9px] font-mono bg-black text-white px-1.5 py-0.2 rounded uppercase">
+                          <span className="text-[9px] font-mono bg-[#8B5CF6] text-white px-1.5 py-0.2 rounded uppercase">
                             Active
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-3 mt-1 text-[10px] font-mono text-[#71717A]">
+                      <div className="flex items-center gap-3 mt-1 text-[10px] font-mono text-[#9CA3AF]">
                         <span className="capitalize">{item.garment.replace('-', ' ')}</span>
                         <span>•</span>
                         <span className="flex items-center gap-1">
@@ -170,7 +170,7 @@ export const ProjectModal: React.FC<Props> = ({
                   <div className="flex items-center gap-2">
                     <button
                       onClick={(e) => handleDelete(item.id, e)}
-                      className="p-2 rounded-lg text-[#71717A] hover:text-red-600 hover:bg-red-50 transition-colors"
+                      className="p-2 rounded-lg text-[#9CA3AF] hover:text-red-600 hover:bg-red-50 transition-colors"
                       title="Delete project"
                     >
                       <Trash2 size={14} />

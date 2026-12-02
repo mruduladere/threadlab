@@ -55,6 +55,31 @@ export const PatternEditor2D: React.FC<Props> = ({
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 40, y: 30 });
   const [isPanning, setIsPanning] = useState<boolean>(false);
   const [startPan, setStartPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [boardSize, setBoardSize] = useState<{ width: number; height: number }>({ width: 800, height: 600 });
+  const [snapToGrid, setSnapToGrid] = useState<boolean>(false);
+  const [pieceOffsets, setPieceOffsets] = useState<Record<string, { dx: number; dy: number }>>({});
+  const [draggingPiece, setDraggingPiece] = useState<{
+    id: PatternRegionId;
+    startMouseX: number;
+    startMouseY: number;
+    initialDx: number;
+    initialDy: number;
+  } | null>(null);
+
+  // Track board container size so SVG viewBox always matches 1:1 CSS pixels
+  useEffect(() => {
+    const el = boardRef.current;
+    if (!el) return;
+    const updateSize = () => {
+      if (el.clientWidth > 0 && el.clientHeight > 0) {
+        setBoardSize({ width: el.clientWidth, height: el.clientHeight });
+      }
+    };
+    updateSize();
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // Destination piece hover state during cross-piece dragging
   const [hoveredDestPieceId, setHoveredDestPieceId] = useState<PatternRegionId | null>(null);
@@ -537,16 +562,16 @@ export const PatternEditor2D: React.FC<Props> = ({
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-full flex flex-col bg-[#F8F9FA] select-none overflow-hidden"
+      className="relative w-full h-full flex flex-col bg-[#11141C] text-[#F3F4F6] select-none overflow-hidden"
     >
       {/* 2D Canvas Toolbar */}
-      <div className="h-11 border-b border-[#E4E4E7] bg-white px-4 flex items-center justify-between z-10 shrink-0 shadow-subtle">
+      <div className="h-11 border-b border-[#292E3A] bg-[#171A23] px-3 flex items-center justify-between gap-2 z-10 shrink-0">
         {/* Left: Active Region Indicator & Garment Pieces */}
-        <div className="flex items-center gap-1.5">
-          <span className="text-[10px] font-mono text-[#71717A] uppercase mr-1 font-bold">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <span className="text-[10px] font-mono text-[#9CA3AF] uppercase mr-1 font-bold shrink-0">
             Pieces:
           </span>
-          <div className="flex items-center gap-1 bg-[#F4F4F6] p-0.5 rounded-lg border border-[#E4E4E7]">
+          <div className="flex items-center gap-1 bg-[#11141C] p-0.5 rounded-lg border border-[#292E3A]">
             {pieces.map((piece) => {
               const isActive = piece.id === project.activeRegion;
               const hasArtwork = project.elements.some((el) => el.regionId === piece.id);
@@ -557,15 +582,15 @@ export const PatternEditor2D: React.FC<Props> = ({
                   onClick={() => handleSelectPiece(piece.id)}
                   className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-mono rounded-md transition-all ${
                     isActive
-                      ? 'bg-black text-white shadow-subtle font-bold'
-                      : 'text-[#71717A] hover:text-[#09090B] font-medium'
+                      ? 'bg-[#8B5CF6] text-white font-bold'
+                      : 'text-[#9CA3AF] hover:text-[#F3F4F6] font-medium'
                   }`}
                 >
                   <span>{piece.shortCode}</span>
                   {hasArtwork && (
                     <span
                       className={`w-1.5 h-1.5 rounded-full ${
-                        isActive ? 'bg-emerald-400' : 'bg-emerald-600'
+                        isActive ? 'bg-emerald-300' : 'bg-emerald-500'
                       }`}
                     />
                   )}
@@ -576,10 +601,10 @@ export const PatternEditor2D: React.FC<Props> = ({
         </div>
 
         {/* Center: Element Actions */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-1.5 px-3 py-1 rounded text-xs font-mono font-medium bg-black text-white hover:bg-[#27272A] transition-colors shadow-subtle"
+            className="flex items-center gap-1.5 px-3 py-1 rounded text-xs font-mono font-medium bg-[#8B5CF6] text-white hover:bg-[#A78BFA] transition-colors"
           >
             <Upload size={13} />
             <span>Add Graphic</span>
@@ -587,20 +612,32 @@ export const PatternEditor2D: React.FC<Props> = ({
 
           <button
             onClick={handleAddText}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-mono font-medium border border-[#E4E4E7] bg-white text-[#09090B] hover:bg-[#F4F4F6] transition-colors shadow-subtle"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-mono font-medium border border-[#292E3A] bg-[#1E222D] text-[#F3F4F6] hover:border-[#8B5CF6] transition-colors"
           >
             <Type size={13} />
             <span>Add Text</span>
           </button>
 
+          <button
+            onClick={() => setSnapToGrid((s) => !s)}
+            title="Optional: Snap elements & pieces to 1 cm grid"
+            className={`px-2 py-1 rounded text-[10px] font-mono font-semibold border transition-colors ${
+              snapToGrid
+                ? 'bg-[#8B5CF6]/20 border-[#8B5CF6] text-[#A78BFA]'
+                : 'bg-[#1E222D] border-[#292E3A] text-[#9CA3AF] hover:text-[#F3F4F6]'
+            }`}
+          >
+            SNAP: {snapToGrid ? 'ON' : 'OFF'}
+          </button>
+
           {selectedElement && (
             <>
-              <div className="h-4 w-[1px] bg-[#E4E4E7] mx-1" />
+              <div className="h-4 w-[1px] bg-[#292E3A] mx-1" />
 
               <button
                 onClick={handleDuplicate}
                 title="Duplicate Element (Ctrl+D)"
-                className="p-1.5 rounded hover:bg-[#F4F4F6] text-[#09090B] border border-[#E4E4E7]"
+                className="p-1.5 rounded hover:bg-[#1E222D] text-[#F3F4F6] border border-[#292E3A]"
               >
                 <Copy size={13} />
               </button>
@@ -608,7 +645,7 @@ export const PatternEditor2D: React.FC<Props> = ({
               <button
                 onClick={handleDelete}
                 title="Delete Element (Delete)"
-                className="p-1.5 rounded hover:bg-red-50 text-red-600 border border-red-200"
+                className="p-1.5 rounded hover:bg-red-950/50 text-red-400 border border-red-900/60"
               >
                 <Trash2 size={13} />
               </button>
@@ -617,20 +654,20 @@ export const PatternEditor2D: React.FC<Props> = ({
         </div>
 
         {/* Right: Zoom & Calibrated Fit-to-View */}
-        <div className="flex items-center gap-1.5">
-          <div className="flex items-center border border-[#E4E4E7] rounded bg-white shadow-subtle">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center border border-[#292E3A] rounded bg-[#1E222D]">
             <button
               onClick={() => setZoom((z) => Math.max(0.3, z - 0.1))}
-              className="p-1.5 text-[#71717A] hover:text-[#09090B] hover:bg-[#F4F4F6]"
+              className="p-1.5 text-[#9CA3AF] hover:text-[#F3F4F6] hover:bg-[#292E3A]"
             >
               <ZoomOut size={13} />
             </button>
-            <span className="px-2 font-mono text-[10px] text-[#09090B] min-w-[42px] text-center font-bold">
+            <span className="px-2 font-mono text-[10px] text-[#F3F4F6] min-w-[42px] text-center font-bold">
               {Math.round(zoom * 100)}%
             </span>
             <button
               onClick={() => setZoom((z) => Math.min(2.0, z + 0.1))}
-              className="p-1.5 text-[#71717A] hover:text-[#09090B] hover:bg-[#F4F4F6]"
+              className="p-1.5 text-[#9CA3AF] hover:text-[#F3F4F6] hover:bg-[#292E3A]"
             >
               <ZoomIn size={13} />
             </button>
@@ -639,7 +676,7 @@ export const PatternEditor2D: React.FC<Props> = ({
           <button
             onClick={fitToView}
             title="Fit All Pattern Pieces to View"
-            className="flex items-center gap-1.5 px-3 py-1 rounded border border-[#E4E4E7] bg-white text-xs font-mono font-bold text-[#09090B] hover:bg-[#F4F4F6] shadow-subtle"
+            className="flex items-center gap-1.5 px-3 py-1 rounded border border-[#292E3A] bg-[#1E222D] text-xs font-mono font-bold text-[#F3F4F6] hover:border-[#8B5CF6] transition-colors"
           >
             <Maximize2 size={12} />
             <span>FIT ALL PIECES</span>
@@ -658,12 +695,12 @@ export const PatternEditor2D: React.FC<Props> = ({
       {/* 2D Interactive Pattern Workspace (Calibrated Centimetre SVG Board) */}
       <div
         ref={boardRef}
-        className="flex-1 w-full h-full relative cursor-default overflow-hidden bg-[#F4F4F6]"
+        className="flex-1 w-full h-full relative cursor-default overflow-hidden bg-[#11141C]"
         onMouseDown={handleMouseDownBackground}
       >
         {/* Drag Transfer Notification Banner */}
         {hoveredDestPieceId && (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 bg-blue-600 text-white px-4 py-1.5 rounded-full shadow-float flex items-center gap-2 text-xs font-mono font-bold animate-bounce pointer-events-none">
+          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 bg-[#8B5CF6] text-white px-4 py-1.5 rounded-full shadow-lg flex items-center gap-2 text-xs font-mono font-bold pointer-events-none">
             <ArrowRightLeft size={14} />
             <span>RELEASE TO TRANSFER ARTWORK TO {hoveredDestPieceId.toUpperCase().replace('-', ' ')}</span>
           </div>
@@ -672,17 +709,16 @@ export const PatternEditor2D: React.FC<Props> = ({
         <svg
           ref={svgRef}
           className="w-full h-full block"
-          viewBox="0 0 1400 900"
-          preserveAspectRatio="xMidYMid slice"
+          viewBox={`0 0 ${boardSize.width} ${boardSize.height}`}
         >
           {/* Background capture plane */}
-          <rect id="editor-bg" x="-2000" y="-2000" width="6000" height="6000" fill="#F4F4F6" />
+          <rect id="editor-bg" x="-2000" y="-2000" width="6000" height="6000" fill="#11141C" />
 
           {/* Calibrated Transform Layer */}
           <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
-            {/* 1. CALIBRATED CENTIMETRE GRID (High Contrast, Clear Visibility) */}
+            {/* 1. CALIBRATED CENTIMETRE GRID (Dark Subtle Low-Contrast Reference Layer) */}
             <defs>
-              {/* Minor grid pattern: 1 cm = 5px (clearly visible stroke) */}
+              {/* Minor grid pattern: 1 cm = 5px */}
               <pattern
                 id="cm-minor-grid"
                 width={PX_PER_CM}
@@ -692,12 +728,12 @@ export const PatternEditor2D: React.FC<Props> = ({
                 <path
                   d={`M ${PX_PER_CM} 0 L 0 0 0 ${PX_PER_CM}`}
                   fill="none"
-                  stroke="#CBD5E1"
+                  stroke="#1E222D"
                   strokeWidth="0.75"
                 />
               </pattern>
 
-              {/* Major grid pattern: 5 cm = 25px (prominent stroke) */}
+              {/* Major grid pattern: 5 cm = 25px */}
               <pattern
                 id="cm-major-grid"
                 width={PX_PER_CM * 5}
@@ -708,8 +744,8 @@ export const PatternEditor2D: React.FC<Props> = ({
                 <path
                   d={`M ${PX_PER_CM * 5} 0 L 0 0 0 ${PX_PER_CM * 5}`}
                   fill="none"
-                  stroke="#94A3B8"
-                  strokeWidth="1.25"
+                  stroke="#292E3A"
+                  strokeWidth="1.1"
                 />
               </pattern>
             </defs>
@@ -725,17 +761,17 @@ export const PatternEditor2D: React.FC<Props> = ({
             />
 
             {/* Top Horizontal Centimetre Ruler Markings */}
-            <g opacity="0.75" pointerEvents="none">
+            <g opacity="0.85" pointerEvents="none">
               {cmRulerTicksX.map((cm) => (
                 <g key={`cm-tick-x-${cm}`} transform={`translate(${cm * PX_PER_CM}, 0)`}>
-                  <line x1="0" y1="-10" x2="0" y2="10" stroke="#64748B" strokeWidth="1.5" />
+                  <line x1="0" y1="-10" x2="0" y2="10" stroke="#626978" strokeWidth="1.25" />
                   <text
                     x="2"
                     y="14"
-                    fill="#475569"
+                    fill="#9CA3AF"
                     fontFamily="'JetBrains Mono', monospace"
                     fontSize="9"
-                    fontWeight="700"
+                    fontWeight="600"
                   >
                     {cm} cm
                   </text>
@@ -744,17 +780,17 @@ export const PatternEditor2D: React.FC<Props> = ({
             </g>
 
             {/* Left Vertical Centimetre Ruler Markings */}
-            <g opacity="0.75" pointerEvents="none">
+            <g opacity="0.85" pointerEvents="none">
               {cmRulerTicksY.map((cm) => (
                 <g key={`cm-tick-y-${cm}`} transform={`translate(0, ${cm * PX_PER_CM})`}>
-                  <line x1="-10" y1="0" x2="10" y2="0" stroke="#64748B" strokeWidth="1.5" />
+                  <line x1="-10" y1="0" x2="10" y2="0" stroke="#626978" strokeWidth="1.25" />
                   <text
                     x="12"
                     y="3"
-                    fill="#475569"
+                    fill="#9CA3AF"
                     fontFamily="'JetBrains Mono', monospace"
                     fontSize="9"
-                    fontWeight="700"
+                    fontWeight="600"
                   >
                     {cm} cm
                   </text>
@@ -886,7 +922,33 @@ export const PatternEditor2D: React.FC<Props> = ({
                     const halfW = elWidthPx / 2;
                     const halfH = elHeightPx / 2;
 
-                    return (
+                    // Handle dragging a pattern piece independently of the fixed grid
+  useEffect(() => {
+    if (!draggingPiece) return;
+    const handleMove = (e: MouseEvent) => {
+      const dxScreen = (e.clientX - draggingPiece.startMouseX) / zoom;
+      const dyScreen = (e.clientY - draggingPiece.startMouseY) / zoom;
+      let nextDx = draggingPiece.initialDx + dxScreen;
+      let nextDy = draggingPiece.initialDy + dyScreen;
+      if (snapToGrid) {
+        nextDx = Math.round(nextDx / PX_PER_CM) * PX_PER_CM;
+        nextDy = Math.round(nextDy / PX_PER_CM) * PX_PER_CM;
+      }
+      setPieceOffsets((prev) => ({
+        ...prev,
+        [draggingPiece.id]: { dx: nextDx, dy: nextDy },
+      }));
+    };
+    const handleUp = () => setDraggingPiece(null);
+    window.addEventListener('mousemove', handleMove);
+    window.addEventListener('mouseup', handleUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMove);
+      window.removeEventListener('mouseup', handleUp);
+    };
+  }, [draggingPiece, zoom, snapToGrid]);
+
+  return (
                       <g
                         key={el.id}
                         transform={`translate(${el.x * PX_PER_CM}, ${el.y * PX_PER_CM}) rotate(${el.rotation})`}
@@ -1025,17 +1087,17 @@ export const PatternEditor2D: React.FC<Props> = ({
 
         {/* Floating Quick Inspector with Real Centimetre Units & Piece Reassignment */}
         {selectedElement && (
-          <div className="absolute bottom-4 left-4 bg-white/95 backdrop-blur-md px-4 py-2.5 rounded-xl border border-[#E4E4E7] shadow-float z-20 flex flex-wrap items-center gap-3 text-xs font-mono">
+          <div className="absolute bottom-4 left-4 bg-[#171A23]/95 backdrop-blur-md px-4 py-2.5 rounded-xl border border-[#292E3A] shadow-float z-20 flex flex-wrap items-center gap-3 text-xs font-mono">
             <div className="flex items-center gap-1.5">
-              <span className="text-[#71717A]">Element:</span>
-              <span className="font-bold text-[#09090B]">{selectedElement.name}</span>
+              <span className="text-[#9CA3AF]">Element:</span>
+              <span className="font-bold text-[#F3F4F6]">{selectedElement.name}</span>
             </div>
 
-            <div className="h-4 w-[1px] bg-[#E4E4E7]" />
+            <div className="h-4 w-[1px] bg-[#292E3A]" />
 
             {/* Target Pattern Piece Selector */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[#71717A]">Piece:</span>
+              <span className="text-[#9CA3AF]">Piece:</span>
               <select
                 value={selectedElement.regionId}
                 onChange={(e) => {
@@ -1044,7 +1106,7 @@ export const PatternEditor2D: React.FC<Props> = ({
                   onUpdateProject({ activeRegion: targetPiece });
                   onFocusCameraToRegion(targetPiece);
                 }}
-                className="px-2 py-0.5 border border-[#E4E4E7] rounded text-xs font-mono font-bold bg-[#F4F4F6] text-[#09090B]"
+                className="px-2 py-0.5 border border-[#292E3A] rounded text-xs font-mono font-bold bg-[#1E222D] text-[#F3F4F6]"
               >
                 {pieces.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -1054,43 +1116,43 @@ export const PatternEditor2D: React.FC<Props> = ({
               </select>
             </div>
 
-            <div className="h-4 w-[1px] bg-[#E4E4E7]" />
+            <div className="h-4 w-[1px] bg-[#292E3A]" />
 
             <div className="flex items-center gap-1">
-              <span className="text-[#71717A]">X:</span>
+              <span className="text-[#9CA3AF]">X:</span>
               <input
                 type="number"
                 value={selectedElement.x}
                 onChange={(e) =>
                   updateSelectedElement({ x: parseFloat(e.target.value) || 0 })
                 }
-                className="w-12 px-1 py-0.5 border border-[#E4E4E7] rounded text-center font-bold"
+                className="w-12 px-1 py-0.5 bg-[#1E222D] text-[#F3F4F6] border border-[#292E3A] rounded text-center font-bold"
               />
               <span className="text-[#A1A1AA]">cm</span>
             </div>
 
             <div className="flex items-center gap-1">
-              <span className="text-[#71717A]">Y:</span>
+              <span className="text-[#9CA3AF]">Y:</span>
               <input
                 type="number"
                 value={selectedElement.y}
                 onChange={(e) =>
                   updateSelectedElement({ y: parseFloat(e.target.value) || 0 })
                 }
-                className="w-12 px-1 py-0.5 border border-[#E4E4E7] rounded text-center font-bold"
+                className="w-12 px-1 py-0.5 bg-[#1E222D] text-[#F3F4F6] border border-[#292E3A] rounded text-center font-bold"
               />
               <span className="text-[#A1A1AA]">cm</span>
             </div>
 
             <div className="flex items-center gap-1">
-              <span className="text-[#71717A]">W:</span>
+              <span className="text-[#9CA3AF]">W:</span>
               <span className="font-bold">
                 {Math.round(selectedElement.width * selectedElement.scale)} cm
               </span>
             </div>
 
             <div className="flex items-center gap-1">
-              <span className="text-[#71717A]">Rot:</span>
+              <span className="text-[#9CA3AF]">Rot:</span>
               <span className="font-bold">{selectedElement.rotation}°</span>
             </div>
           </div>

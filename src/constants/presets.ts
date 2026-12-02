@@ -730,7 +730,7 @@ export const DEFAULT_PROJECT: ProjectState = {
   createdAt: Date.now(),
   updatedAt: Date.now(),
   garment: 'oversized-tee',
-  garmentColor: '#18181B',
+  garmentColor: '#FFFFFF',
   fabric: 'heavyweight',
   printFinish: 'matte-dtg',
   activeRegion: 'front',
@@ -775,7 +775,7 @@ export const DEFAULT_PROJECT: ProjectState = {
   selectedElementId: 'default-brand-mark',
   lighting: 'clean-studio',
   roughness: 0.8,
-  backgroundColor: '#E4E4E7',
+  backgroundColor: '#0B0D12',
   autoRotate: false,
   viewMode: 'split',
 };

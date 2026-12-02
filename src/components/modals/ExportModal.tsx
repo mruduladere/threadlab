@@ -29,13 +29,13 @@ interface AngleOption {
 }
 
 const ALL_MOCKUP_ANGLES: AngleOption[] = [
-  { id: 'front', label: 'Front View', filenameKey: 'front' },
-  { id: 'back', label: 'Back View', filenameKey: 'back' },
-  { id: 'left', label: 'Left Side', filenameKey: 'left_side' },
-  { id: 'right', label: 'Right Side', filenameKey: 'right_side' },
-  { id: 'three-quarter', label: 'Front-Left 3/4', filenameKey: 'front_left_three_quarter' },
-  { id: 'front-right-three-quarter', label: 'Front-Right 3/4', filenameKey: 'front_right_three_quarter' },
-  { id: 'back-three-quarter', label: 'Back 3/4 View', filenameKey: 'back_three_quarter' },
+  { id: 'front', label: 'Front View', filenameKey: 'Front' },
+  { id: 'back', label: 'Back View', filenameKey: 'Back' },
+  { id: 'left', label: 'Left Sleeve / Left Side', filenameKey: 'Left_Sleeve' },
+  { id: 'right', label: 'Right Sleeve / Right Side', filenameKey: 'Right_Sleeve' },
+  { id: 'three-quarter', label: 'Front-Left 3/4', filenameKey: 'Front_Left_3_4' },
+  { id: 'front-right-three-quarter', label: 'Front-Right 3/4', filenameKey: 'Front_Right_3_4' },
+  { id: 'back-three-quarter', label: 'Back 3/4 View', filenameKey: 'Back_3_4' },
 ];
 
 export const ExportModal: React.FC<Props> = ({
@@ -48,7 +48,9 @@ export const ExportModal: React.FC<Props> = ({
   const [activeCategory, setActiveCategory] = useState<'3d-mockup' | 'print-artwork'>('3d-mockup');
 
   // Category A: 3D Mockup states
-  const [selectedAngles, setSelectedAngles] = useState<CameraPreset[]>(['front', 'back', 'left', 'three-quarter']);
+  const [selectedAngles, setSelectedAngles] = useState<CameraPreset[]>(['front', 'back', 'left', 'right']);
+  const [include2DPattern, setInclude2DPattern] = useState<boolean>(true);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [resolution, setResolution] = useState<{
     label: string;
     width: number;
@@ -92,37 +94,90 @@ export const ExportModal: React.FC<Props> = ({
 
   const toggleAngle = (angle: CameraPreset) => {
     setSelectedAngles((prev) =>
-      prev.includes(angle)
-        ? prev.length > 1
-          ? prev.filter((a) => a !== angle)
-          : prev
-        : [...prev, angle]
+      prev.includes(angle) ? prev.filter((a) => a !== angle) : [...prev, angle]
     );
   };
 
-  const selectAllAngles = () => {
+  const selectAllOutputs = () => {
     setSelectedAngles(ALL_MOCKUP_ANGLES.map((a) => a.id));
+    setInclude2DPattern(true);
   };
 
-  // Export 3D Mockups (Single PNG or Multi-Angle ZIP)
+  const clearAllOutputs = () => {
+    setSelectedAngles([]);
+    setInclude2DPattern(false);
+  };
+
+  const build2DPatternSVG = (): string => {
+    const pxPerCm = 10; // 1 cm = 10px (10mm) in SVG user units, physical mm units on root
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const p of pieces) {
+      const hw = (p.widthCm * pxPerCm) / 2;
+      const hh = (p.heightCm * pxPerCm) / 2;
+      minX = Math.min(minX, p.canvasX * 2 - hw);
+      maxX = Math.max(maxX, p.canvasX * 2 + hw);
+      minY = Math.min(minY, p.canvasY * 2 - hh);
+      maxY = Math.max(maxY, p.canvasY * 2 + hh);
+    }
+    const pad = 80;
+    const vbX = Math.floor(minX - pad);
+    const vbY = Math.floor(minY - pad);
+    const vbW = Math.ceil(maxX - minX + pad * 2);
+    const vbH = Math.ceil(maxY - minY + pad * 2);
+    const widthMm = (vbW / pxPerCm) * 10;
+    const heightMm = (vbH / pxPerCm) * 10;
+
+    const piecesMarkup = pieces
+      .map((p) => {
+        const cx = p.canvasX * 2;
+        const cy = p.canvasY * 2;
+        const w = p.widthCm * pxPerCm;
+        const h = p.heightCm * pxPerCm;
+        return `
+  <g transform="translate(${cx}, ${cy})">
+    <rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" fill="none" stroke="#111827" stroke-width="2" />
+    <line x1="0" y1="${-h / 2}" x2="0" y2="${h / 2}" stroke="#9CA3AF" stroke-width="1" stroke-dasharray="6,4" />
+    <text x="0" y="${-h / 2 - 14}" text-anchor="middle" font-family="monospace" font-size="18" font-weight="bold" fill="#111827">${p.name} (${p.widthCm} × ${p.heightCm} cm)</text>
+  </g>`;
+      })
+      .join('\n');
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${widthMm}mm" height="${heightMm}mm" viewBox="${vbX} ${vbY} ${vbW} ${vbH}">
+  <rect x="${vbX}" y="${vbY}" width="${vbW}" height="${vbH}" fill="#FFFFFF" />
+  <text x="${vbX + 20}" y="${vbY + 32}" font-family="monospace" font-size="20" font-weight="bold" fill="#111827">${garmentConfig.name} — 2D Pattern Layout (Scale 1:1, Units: cm)</text>
+  <g transform="translate(${vbX + 20}, ${vbY + 52})">
+    <line x1="0" y1="0" x2="${10 * pxPerCm}" y2="0" stroke="#8B5CF6" stroke-width="4" />
+    <text x="${10 * pxPerCm + 10}" y="5" font-family="monospace" font-size="14" fill="#374151">10 cm Reference Scale</text>
+  </g>
+  ${piecesMarkup}
+</svg>`;
+  };
+
+  // Export Unified Checklist (3D Views + 2D Pattern Layout)
   const handleDownload3DMockups = async (asZip = false) => {
-    if (!viewportRef.current) return;
+    const totalCount = selectedAngles.length + (include2DPattern ? 1 : 0);
+    if (totalCount === 0) return;
+    if (selectedAngles.length > 0 && !viewportRef.current) {
+      setExportError('3D Viewport is not ready. Please switch to Split or 3D view and try again.');
+      return;
+    }
+    setExportError(null);
     setIsExporting(true);
     try {
       const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-      const garmentBaseName = project.garment.replace('-', '_');
+      const garmentBaseName = garmentConfig.name.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
 
-      if (asZip || selectedAngles.length > 1) {
+      if (asZip || totalCount > 1) {
         setExportProgressText('Initializing ZIP archive...');
         const zip = new JSZip();
-        const folder = zip.folder(`${garmentBaseName}_mockups`);
 
         for (let i = 0; i < selectedAngles.length; i++) {
           const angleId = selectedAngles[i];
           const angleMeta = ALL_MOCKUP_ANGLES.find((a) => a.id === angleId);
           setExportProgressText(`Rendering ${angleMeta?.label} (${i + 1}/${selectedAngles.length})...`);
 
-          const dataUrl = await viewportRef.current.captureMockup({
+          const dataUrl = await viewportRef.current!.captureMockup({
             width: resolution.width,
             height: resolution.height,
             transparent,
@@ -130,29 +185,45 @@ export const ExportModal: React.FC<Props> = ({
             cameraAngle: angleId,
           });
 
-          // Convert base64 dataUrl to binary for zip
           const base64Data = dataUrl.split(',')[1];
           const filename = `${garmentBaseName}_${angleMeta?.filenameKey || angleId}.png`;
-          folder?.file(filename, base64Data, { base64: true });
+          zip.file(filename, base64Data, { base64: true });
+        }
+
+        if (include2DPattern) {
+          setExportProgressText('Generating 2D Pattern Layout (SVG)...');
+          const svgContent = build2DPatternSVG();
+          zip.file(`${garmentBaseName}_2D_Pattern.svg`, svgContent);
         }
 
         setExportProgressText('Compressing ZIP archive...');
         const zipBlob = await zip.generateAsync({ type: 'blob' });
         const downloadUrl = URL.createObjectURL(zipBlob);
         const link = document.createElement('a');
-        link.download = `${project.name.toLowerCase().replace(/\s+/g, '_')}_${garmentBaseName}_3d_mockup_pack_${timestamp}.zip`;
+        link.download = `${garmentBaseName}_Export_Pack_${timestamp}.zip`;
         link.href = downloadUrl;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(downloadUrl);
+      } else if (include2DPattern && selectedAngles.length === 0) {
+        setExportProgressText('Generating 2D Pattern Layout (SVG)...');
+        const svgContent = build2DPatternSVG();
+        const blob = new Blob([svgContent], { type: 'image/svg+xml' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.download = `${garmentBaseName}_2D_Pattern.svg`;
+        link.href = url;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
       } else {
-        // Single file direct download
         const angleId = selectedAngles[0];
         const angleMeta = ALL_MOCKUP_ANGLES.find((a) => a.id === angleId);
         setExportProgressText(`Rendering ${angleMeta?.label}...`);
 
-        const dataUrl = await viewportRef.current.captureMockup({
+        const dataUrl = await viewportRef.current!.captureMockup({
           width: resolution.width,
           height: resolution.height,
           transparent,
@@ -170,8 +241,8 @@ export const ExportModal: React.FC<Props> = ({
       }
       onClose();
     } catch (e) {
-      console.error('Mockup export failed:', e);
-      alert('Mockup export failed. Please check permissions.');
+      console.error('Export failed:', e);
+      setExportError('Export failed. Please ensure the 3D model is loaded and try again.');
     } finally {
       setIsExporting(false);
       setExportProgressText('');
@@ -301,76 +372,84 @@ export const ExportModal: React.FC<Props> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 select-none">
-      <div className="bg-white rounded-2xl border border-[#E4E4E7] shadow-float w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 select-none">
+      <div className="bg-[#171A23] rounded-2xl border border-[#292E3A] shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh] text-[#F3F4F6]">
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-[#E4E4E7] flex items-center justify-between bg-[#FAFAFA]">
+        <div className="px-6 py-4 border-b border-[#292E3A] flex items-center justify-between bg-[#11141C]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-black text-white flex items-center justify-center font-mono font-bold text-xs">
+            <div className="w-8 h-8 rounded-lg bg-[#8B5CF6] text-white flex items-center justify-center font-mono font-bold text-xs">
               EXP
             </div>
             <div>
-              <h3 className="font-mono text-sm font-bold text-[#09090B] uppercase tracking-wider">
+              <h3 className="font-mono text-sm font-bold text-[#F3F4F6] uppercase tracking-wider">
                 THREADLAB Export Studio
               </h3>
-              <p className="text-xs text-[#71717A]">
-                High-resolution 3D garment mockups & authentic 300 DPI print-ready production files.
+              <p className="text-xs text-[#9CA3AF]">
+                Multi-select 3D garment views &amp; dimension-preserving 2D pattern exports.
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-[#E4E4E7] text-[#71717A] hover:text-[#09090B] transition-colors"
+            className="p-1.5 rounded-full hover:bg-[#1E222D] text-[#9CA3AF] hover:text-[#F3F4F6] transition-colors"
           >
             <X size={16} />
           </button>
         </div>
 
         {/* Primary Category Switcher */}
-        <div className="flex border-b border-[#E4E4E7] bg-[#F4F4F6] p-1.5">
+        <div className="flex border-b border-[#292E3A] bg-[#11141C] p-1.5 gap-1.5">
           <button
             onClick={() => setActiveCategory('3d-mockup')}
             className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-mono font-bold transition-all ${
               activeCategory === '3d-mockup'
-                ? 'bg-white text-black shadow-subtle border border-[#E4E4E7]'
-                : 'text-[#71717A] hover:text-[#09090B]'
+                ? 'bg-[#8B5CF6] text-white'
+                : 'text-[#9CA3AF] hover:text-[#F3F4F6] hover:bg-[#1E222D]'
             }`}
           >
             <Camera size={14} />
-            <span>A. 3D MOCKUP EXPORTS (MULTI-ANGLE ZIP)</span>
+            <span>A. MULTI-SELECT EXPORT CHECKLIST</span>
           </button>
           <button
             onClick={() => setActiveCategory('print-artwork')}
             className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-mono font-bold transition-all ${
               activeCategory === 'print-artwork'
-                ? 'bg-white text-black shadow-subtle border border-[#E4E4E7]'
-                : 'text-[#71717A] hover:text-[#09090B]'
+                ? 'bg-[#8B5CF6] text-white'
+                : 'text-[#9CA3AF] hover:text-[#F3F4F6] hover:bg-[#1E222D]'
             }`}
           >
             <Printer size={14} />
-            <span>B. 2D PRINT FILES (300 DPI SHOP)</span>
+            <span>B. 300 DPI PIECE &amp; MANIFEST</span>
           </button>
         </div>
 
         {/* Body Content */}
         <div className="p-6 overflow-y-auto flex flex-col gap-6">
           {/* ======================================================== */}
-          {/* CATEGORY A: 3D GARMENT MOCKUPS */}
+          {/* CATEGORY A: UNIFIED MULTI-SELECT EXPORT CHECKLIST */}
           {/* ======================================================== */}
           {activeCategory === '3d-mockup' && (
             <div className="flex flex-col gap-5">
               {/* Camera Angles Selection */}
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-mono font-bold text-[#71717A] uppercase tracking-wider">
-                    Select 3D Camera Angles ({selectedAngles.length} Selected)
+                  <label className="text-xs font-mono font-bold text-[#9CA3AF] uppercase tracking-wider">
+                    1. 3D Garment Views ({selectedAngles.length} Selected)
                   </label>
-                  <button
-                    onClick={selectAllAngles}
-                    className="text-xs font-mono font-bold text-blue-600 hover:underline"
-                  >
-                    Select All 7 Angles
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={selectAllOutputs}
+                      className="text-[11px] font-mono font-semibold text-[#A78BFA] hover:text-[#8B5CF6] underline"
+                    >
+                      Select All
+                    </button>
+                    <button
+                      onClick={clearAllOutputs}
+                      className="text-[11px] font-mono font-semibold text-[#9CA3AF] hover:text-[#F3F4F6] underline"
+                    >
+                      Clear All
+                    </button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -487,6 +566,47 @@ export const ExportModal: React.FC<Props> = ({
                   </div>
                 </div>
               </div>
+
+              {/* 2. 2D Pattern Layout Checklist Option */}
+              <div className="flex flex-col gap-2 pt-2 border-t border-[#292E3A]">
+                <label className="text-xs font-mono font-bold text-[#9CA3AF] uppercase tracking-wider">
+                  2. 2D Pattern Layout (Measurement &amp; Printing)
+                </label>
+                <button
+                  onClick={() => setInclude2DPattern((v) => !v)}
+                  className={`flex items-center justify-between p-3 rounded-xl border text-left transition-all ${
+                    include2DPattern
+                      ? 'border-[#8B5CF6] bg-[#8B5CF6]/15 text-[#F3F4F6]'
+                      : 'border-[#292E3A] bg-[#1E222D] text-[#9CA3AF] hover:border-[#626978]'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    {include2DPattern ? (
+                      <CheckSquare size={16} className="text-[#8B5CF6]" />
+                    ) : (
+                      <Square size={16} className="text-[#626978]" />
+                    )}
+                    <div>
+                      <div className="text-xs font-mono font-bold">
+                        2D Pattern Layout ({pieces.length} pieces, 1:1 cm scale, SVG)
+                      </div>
+                      <div className="text-[10px] text-[#9CA3AF]">
+                        Includes piece outlines, labels, physical cm dimensions, and 10 cm calibration bar.
+                      </div>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#11141C] border border-[#292E3A] text-[#A78BFA]">
+                    SVG
+                  </span>
+                </button>
+              </div>
+
+              {/* Export Error Banner */}
+              {exportError && (
+                <div className="p-3 rounded-xl bg-red-950/50 border border-red-800 text-red-300 text-xs font-mono">
+                  {exportError}
+                </div>
+              )}
             </div>
           )}
 
@@ -679,12 +799,12 @@ export const ExportModal: React.FC<Props> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="px-6 py-4 border-t border-[#E4E4E7] bg-[#FAFAFA] flex items-center justify-between">
-          <div className="text-xs font-mono text-[#71717A]">
+        <div className="px-6 py-4 border-t border-[#292E3A] bg-[#11141C] flex items-center justify-between">
+          <div className="text-xs font-mono text-[#9CA3AF]">
             {isExporting ? (
-              <span className="font-bold text-blue-600 animate-pulse">{exportProgressText}</span>
+              <span className="font-bold text-[#A78BFA] animate-pulse">{exportProgressText}</span>
             ) : activeCategory === '3d-mockup' ? (
-              `${selectedAngles.length} angle(s) selected • ${resolution.width} × ${resolution.height} px • ${format.toUpperCase()}`
+              `${selectedAngles.length} 3D view(s)${include2DPattern ? ' + 2D Pattern' : ''} selected • ${resolution.width} × ${resolution.height} px`
             ) : printSubtype === 'piece-artwork' ? (
               `${activePiece.name} • ${calculatedPrintWidthPx} × ${calculatedPrintHeightPx} px • ${targetDpi} DPI`
             ) : (
@@ -696,31 +816,35 @@ export const ExportModal: React.FC<Props> = ({
             <button
               onClick={onClose}
               disabled={isExporting}
-              className="px-4 py-2 rounded-xl border border-[#E4E4E7] bg-white text-xs font-mono font-medium text-[#71717A] hover:text-[#09090B] transition-colors disabled:opacity-50"
+              className="px-4 py-2 rounded-xl border border-[#292E3A] bg-[#1E222D] text-xs font-mono font-medium text-[#9CA3AF] hover:text-[#F3F4F6] transition-colors disabled:opacity-50"
             >
               Cancel
             </button>
 
             {activeCategory === '3d-mockup' ? (
               <button
-                onClick={() => handleDownload3DMockups(selectedAngles.length > 1)}
-                disabled={isExporting || selectedAngles.length === 0}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-black text-white text-xs font-mono font-bold hover:bg-[#27272A] transition-all shadow-subtle disabled:opacity-50"
+                onClick={() => handleDownload3DMockups(selectedAngles.length + (include2DPattern ? 1 : 0) > 1)}
+                disabled={isExporting || (selectedAngles.length === 0 && !include2DPattern)}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#8B5CF6] text-white text-xs font-mono font-bold hover:bg-[#A78BFA] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                {selectedAngles.length > 1 ? <Archive size={14} /> : <Download size={14} />}
+                {selectedAngles.length + (include2DPattern ? 1 : 0) > 1 ? <Archive size={14} /> : <Download size={14} />}
                 <span>
                   {isExporting
                     ? 'PROCESSING...'
-                    : selectedAngles.length > 1
-                    ? `DOWNLOAD ${selectedAngles.length} ANGLES (ZIP)`
-                    : 'DOWNLOAD 3D MOCKUP'}
+                    : selectedAngles.length + (include2DPattern ? 1 : 0) === 0
+                    ? 'SELECT AN EXPORT'
+                    : selectedAngles.length + (include2DPattern ? 1 : 0) > 1
+                    ? `EXPORT ${selectedAngles.length + (include2DPattern ? 1 : 0)} FILES (ZIP)`
+                    : include2DPattern
+                    ? 'EXPORT 2D PATTERN (SVG)'
+                    : 'EXPORT 3D VIEW'}
                 </span>
               </button>
             ) : (
               <button
                 onClick={handleDownloadPrintArtwork}
                 disabled={isExporting}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-black text-white text-xs font-mono font-bold hover:bg-[#27272A] transition-all shadow-subtle disabled:opacity-50"
+                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#8B5CF6] text-white text-xs font-mono font-bold hover:bg-[#A78BFA] transition-all disabled:opacity-40"
               >
                 <Download size={14} />
                 <span>{isExporting ? 'GENERATING PRINT FILE...' : 'DOWNLOAD PRINT ARTWORK'}</span>

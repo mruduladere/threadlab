@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useImperativeHandle, forwardRef } f
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { ProjectState, CameraPreset } from '../../types';
 import { FABRICS, LIGHTING_PRESETS, GARMENTS, PRINT_FINISHES } from '../../constants/presets';
 import { GarmentTextureCompositor } from '../../utils/textureCompositor';
@@ -275,6 +276,7 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
 
       // Init Texture Compositor
       const compositor = new GarmentTextureCompositor(2048);
+      compositor.texture.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
       compositorRef.current = compositor;
 
       // Render Loop
@@ -295,8 +297,10 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
         if (!containerRef.current || !rendererRef.current || !cameraRef.current) return;
         const w = containerRef.current.clientWidth;
         const h = containerRef.current.clientHeight;
+        if (w <= 0 || h <= 0) return;
         cameraRef.current.aspect = w / h;
         cameraRef.current.updateProjectionMatrix();
+        rendererRef.current.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         rendererRef.current.setSize(w, h);
       };
 
@@ -342,6 +346,7 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
       garmentMaterialRef.current = mat;
 
       const loader = new GLTFLoader();
+      loader.setMeshoptDecoder(MeshoptDecoder);
       loader.load(
         modelUrl,
         (gltf) => {
@@ -497,7 +502,7 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
         {isLoadingModel && (
           <div className="absolute inset-0 bg-[#F6F6F7]/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3 z-20">
             <div className="w-8 h-8 border-2 border-black border-t-transparent rounded-full animate-spin" />
-            <p className="font-mono text-xs tracking-widest text-[#09090B] font-semibold uppercase">
+            <p className="font-mono text-xs tracking-widest text-[#F3F4F6] font-semibold uppercase">
               LOADING GENUINE 3D GARMENT MESH...
             </p>
           </div>
@@ -507,10 +512,10 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
         {modelError && (
           <div className="absolute inset-0 bg-[#F6F6F7]/95 backdrop-blur-md flex flex-col items-center justify-center gap-3 p-6 text-center z-20">
             <AlertCircle size={36} className="text-red-600" />
-            <h4 className="font-mono text-sm font-bold text-[#09090B] uppercase">
+            <h4 className="font-mono text-sm font-bold text-[#F3F4F6] uppercase">
               3D Garment Model Error
             </h4>
-            <p className="text-xs text-[#71717A] max-w-md font-mono">{modelError}</p>
+            <p className="text-xs text-[#9CA3AF] max-w-md font-mono">{modelError}</p>
             <button
               onClick={() => onUpdateProject({ garment: 'oversized-tee' })}
               className="mt-2 px-4 py-2 bg-black text-white rounded text-xs font-mono font-bold hover:bg-[#27272A]"
@@ -522,13 +527,13 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
 
         {/* Status Pills */}
         <div className="absolute top-4 left-4 z-10 flex flex-col gap-1.5 pointer-events-none">
-          <div className="flex items-center gap-2 bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-full border border-[#E4E4E7] shadow-subtle">
+          <div className="flex items-center gap-2 bg-[#171A23]/90 backdrop-blur-md px-3 py-1.5 rounded-full border border-[#292E3A] shadow-subtle">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="font-mono text-[11px] font-semibold tracking-wider text-[#09090B] uppercase">
+            <span className="font-mono text-[11px] font-semibold tracking-wider text-[#F3F4F6] uppercase">
               {project.garment.replace('-', ' ')}
             </span>
             <span className="text-[#A1A1AA] text-xs">|</span>
-            <span className="font-mono text-[10px] text-[#71717A]">
+            <span className="font-mono text-[10px] text-[#9CA3AF]">
               {polyCount > 0 ? `${polyCount.toLocaleString()} POLYS` : '3D GLB LOADED'}
             </span>
           </div>
@@ -542,7 +547,7 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono font-medium border transition-all shadow-subtle ${
               project.autoRotate
                 ? 'bg-black text-white border-black ring-2 ring-black/20'
-                : 'bg-white text-[#09090B] border-[#E4E4E7] hover:bg-[#F4F4F6]'
+                : 'bg-[#1E222D] text-[#F3F4F6] border-[#292E3A] hover:bg-[#1E222D]'
             }`}
           >
             <RotateCw size={13} className={project.autoRotate ? 'animate-spin' : ''} />
@@ -552,7 +557,7 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
           <button
             onClick={() => animateCameraToPreset('reset')}
             title="Reset Camera View"
-            className="p-2 rounded-full bg-white text-[#09090B] border border-[#E4E4E7] hover:bg-[#F4F4F6] transition-all shadow-subtle"
+            className="p-2 rounded-full bg-[#1E222D] text-[#F3F4F6] border border-[#292E3A] hover:bg-[#1E222D] transition-all shadow-subtle"
           >
             <Compass size={14} />
           </button>

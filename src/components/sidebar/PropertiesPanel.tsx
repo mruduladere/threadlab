@@ -136,15 +136,15 @@ export const PropertiesPanel: React.FC<Props> = ({
   };
 
   return (
-    <aside className="w-80 bg-white border-l border-[#E4E4E7] flex flex-col h-full select-none shrink-0 overflow-hidden">
+    <aside className="w-80 bg-[#171A23] border-l border-[#292E3A] flex flex-col h-full select-none shrink-0 overflow-hidden">
       {/* Tab Navigation */}
-      <div className="grid grid-cols-4 border-b border-[#E4E4E7] bg-[#FAFAFA] p-1 gap-1">
+      <div className="grid grid-cols-4 border-b border-[#292E3A] bg-[#11141C] p-1 gap-1">
         <button
           onClick={() => setActiveTab('layers')}
           className={`flex flex-col items-center py-2 rounded text-[11px] font-medium transition-all ${
             activeTab === 'layers'
-              ? 'bg-white text-[#09090B] shadow-subtle border border-[#E4E4E7] font-semibold'
-              : 'text-[#71717A] hover:text-[#09090B]'
+              ? 'bg-[#171A23] text-[#F3F4F6] shadow-subtle border border-[#292E3A] font-semibold'
+              : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
           }`}
         >
           <Layers size={14} className="mb-0.5" />
@@ -155,8 +155,8 @@ export const PropertiesPanel: React.FC<Props> = ({
           onClick={() => setActiveTab('color')}
           className={`flex flex-col items-center py-2 rounded text-[11px] font-medium transition-all ${
             activeTab === 'color'
-              ? 'bg-white text-[#09090B] shadow-subtle border border-[#E4E4E7] font-semibold'
-              : 'text-[#71717A] hover:text-[#09090B]'
+              ? 'bg-[#171A23] text-[#F3F4F6] shadow-subtle border border-[#292E3A] font-semibold'
+              : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
           }`}
         >
           <Palette size={14} className="mb-0.5" />
@@ -167,8 +167,8 @@ export const PropertiesPanel: React.FC<Props> = ({
           onClick={() => setActiveTab('fabric')}
           className={`flex flex-col items-center py-2 rounded text-[11px] font-medium transition-all ${
             activeTab === 'fabric'
-              ? 'bg-white text-[#09090B] shadow-subtle border border-[#E4E4E7] font-semibold'
-              : 'text-[#71717A] hover:text-[#09090B]'
+              ? 'bg-[#171A23] text-[#F3F4F6] shadow-subtle border border-[#292E3A] font-semibold'
+              : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
           }`}
         >
           <Sliders size={14} className="mb-0.5" />
@@ -179,8 +179,8 @@ export const PropertiesPanel: React.FC<Props> = ({
           onClick={() => setActiveTab('studio')}
           className={`flex flex-col items-center py-2 rounded text-[11px] font-medium transition-all ${
             activeTab === 'studio'
-              ? 'bg-white text-[#09090B] shadow-subtle border border-[#E4E4E7] font-semibold'
-              : 'text-[#71717A] hover:text-[#09090B]'
+              ? 'bg-[#171A23] text-[#F3F4F6] shadow-subtle border border-[#292E3A] font-semibold'
+              : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
           }`}
         >
           <SunMedium size={14} className="mb-0.5" />
@@ -194,25 +194,25 @@ export const PropertiesPanel: React.FC<Props> = ({
         {activeTab === 'layers' && (
           <div className="space-y-4">
             {/* Active Pattern Region Banner with Calibrated CM Dimensions */}
-            <div className="p-3 bg-[#FBFBFC] rounded-xl border border-[#E4E4E7] flex items-center justify-between">
+            <div className="p-3 bg-[#1E222D] rounded-xl border border-[#292E3A] flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-mono text-[#71717A] uppercase block">
+                <span className="text-[10px] font-mono text-[#9CA3AF] uppercase block">
                   Active Piece ({activePiece.widthCm}×{activePiece.heightCm} CM)
                 </span>
-                <span className="font-mono text-xs font-bold text-[#09090B]">
+                <span className="font-mono text-xs font-bold text-[#F3F4F6]">
                   {activePiece.name}
                 </span>
               </div>
-              <span className="text-[10px] font-mono px-2 py-0.5 bg-black text-white rounded font-semibold">
+              <span className="text-[10px] font-mono px-2 py-0.5 bg-[#8B5CF6] text-white rounded font-semibold">
                 {regionElements.length} LAYER{regionElements.length !== 1 ? 'S' : ''}
               </span>
             </div>
 
             {/* Selected Element Inspector */}
             {selectedElement ? (
-              <div className="p-3.5 bg-[#FAFAFA] rounded-xl border border-[#E4E4E7] space-y-3.5">
+              <div className="p-3.5 bg-[#11141C] rounded-xl border border-[#292E3A] space-y-3.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-mono font-semibold text-[#09090B] uppercase">
+                  <span className="text-[11px] font-mono font-semibold text-[#F3F4F6] uppercase">
                     Element Properties
                   </span>
                   <div className="flex items-center gap-1">
@@ -221,7 +221,7 @@ export const PropertiesPanel: React.FC<Props> = ({
                         updateSelectedElement({ locked: !selectedElement.locked })
                       }
                       title={selectedElement.locked ? 'Unlock' : 'Lock'}
-                      className="p-1 rounded text-[#71717A] hover:text-[#09090B] hover:bg-[#E4E4E7]"
+                      className="p-1 rounded text-[#9CA3AF] hover:text-[#F3F4F6] hover:bg-[#292E3A]"
                     >
                       {selectedElement.locked ? <Lock size={13} /> : <Unlock size={13} />}
                     </button>
@@ -235,7 +235,7 @@ export const PropertiesPanel: React.FC<Props> = ({
                         });
                       }}
                       title="Delete Element"
-                      className="p-1 rounded text-[#71717A] hover:text-red-600 hover:bg-red-50"
+                      className="p-1 rounded text-[#9CA3AF] hover:text-red-600 hover:bg-red-50"
                     >
                       <Trash2 size={13} />
                     </button>
@@ -243,22 +243,22 @@ export const PropertiesPanel: React.FC<Props> = ({
                 </div>
 
                 {selectedElement.type === 'text' && (
-                  <div className="space-y-2 pt-1 border-t border-[#E4E4E7]">
+                  <div className="space-y-2 pt-1 border-t border-[#292E3A]">
                     <div className="space-y-1">
-                      <label className="text-[10px] font-mono text-[#71717A] uppercase">
+                      <label className="text-[10px] font-mono text-[#9CA3AF] uppercase">
                         Typography Content
                       </label>
                       <input
                         type="text"
                         value={selectedElement.text || ''}
                         onChange={(e) => updateSelectedElement({ text: e.target.value })}
-                        className="w-full font-mono text-xs font-semibold px-2.5 py-1.5 border border-[#E4E4E7] rounded outline-none"
+                        className="w-full font-mono text-xs font-semibold px-2.5 py-1.5 border border-[#292E3A] rounded outline-none"
                       />
                     </div>
 
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-mono text-[#71717A] uppercase">
+                        <label className="text-[10px] font-mono text-[#9CA3AF] uppercase">
                           Font Size
                         </label>
                         <input
@@ -271,11 +271,11 @@ export const PropertiesPanel: React.FC<Props> = ({
                               fontSize: parseInt(e.target.value) || 28,
                             })
                           }
-                          className="w-full font-mono text-xs px-2 py-1 border border-[#E4E4E7] rounded"
+                          className="w-full font-mono text-xs px-2 py-1 border border-[#292E3A] rounded"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] font-mono text-[#71717A] uppercase">
+                        <label className="text-[10px] font-mono text-[#9CA3AF] uppercase">
                           Ink Color
                         </label>
                         <input
@@ -284,7 +284,7 @@ export const PropertiesPanel: React.FC<Props> = ({
                           onChange={(e) =>
                             updateSelectedElement({ color: e.target.value })
                           }
-                          className="w-full h-7 p-0.5 border border-[#E4E4E7] rounded cursor-pointer"
+                          className="w-full h-7 p-0.5 border border-[#292E3A] rounded cursor-pointer"
                         />
                       </div>
                     </div>
@@ -292,12 +292,12 @@ export const PropertiesPanel: React.FC<Props> = ({
                 )}
 
                 {/* Transform Sliders in Centimetres */}
-                <div className="space-y-3 pt-1 border-t border-[#E4E4E7]">
+                <div className="space-y-3 pt-1 border-t border-[#292E3A]">
                   {/* Size Scale */}
                   <div className="space-y-1">
                     <div className="flex justify-between text-[11px] font-mono">
-                      <span className="text-[#71717A]">Print Size (Scale)</span>
-                      <span className="font-semibold text-[#09090B]">
+                      <span className="text-[#9CA3AF]">Print Size (Scale)</span>
+                      <span className="font-semibold text-[#F3F4F6]">
                         {Math.round(selectedElement.scale * 100)}% (
                         {Math.round(selectedElement.width * selectedElement.scale)} cm)
                       </span>
@@ -318,8 +318,8 @@ export const PropertiesPanel: React.FC<Props> = ({
                   {/* Horizontal X in CM */}
                   <div className="space-y-1">
                     <div className="flex justify-between text-[11px] font-mono">
-                      <span className="text-[#71717A]">Horizontal X</span>
-                      <span className="font-semibold text-[#09090B]">
+                      <span className="text-[#9CA3AF]">Horizontal X</span>
+                      <span className="font-semibold text-[#F3F4F6]">
                         {selectedElement.x > 0 ? `+${selectedElement.x}` : selectedElement.x} cm
                       </span>
                     </div>
@@ -339,8 +339,8 @@ export const PropertiesPanel: React.FC<Props> = ({
                   {/* Vertical Y in CM */}
                   <div className="space-y-1">
                     <div className="flex justify-between text-[11px] font-mono">
-                      <span className="text-[#71717A]">Vertical Y</span>
-                      <span className="font-semibold text-[#09090B]">
+                      <span className="text-[#9CA3AF]">Vertical Y</span>
+                      <span className="font-semibold text-[#F3F4F6]">
                         {selectedElement.y > 0 ? `+${selectedElement.y}` : selectedElement.y} cm
                       </span>
                     </div>
@@ -360,8 +360,8 @@ export const PropertiesPanel: React.FC<Props> = ({
                   {/* Rotation */}
                   <div className="space-y-1">
                     <div className="flex justify-between text-[11px] font-mono">
-                      <span className="text-[#71717A]">Rotation</span>
-                      <span className="font-semibold text-[#09090B]">
+                      <span className="text-[#9CA3AF]">Rotation</span>
+                      <span className="font-semibold text-[#F3F4F6]">
                         {selectedElement.rotation}°
                       </span>
                     </div>
@@ -381,8 +381,8 @@ export const PropertiesPanel: React.FC<Props> = ({
                   {/* Opacity */}
                   <div className="space-y-1">
                     <div className="flex justify-between text-[11px] font-mono">
-                      <span className="text-[#71717A]">Ink Opacity</span>
-                      <span className="font-semibold text-[#09090B]">
+                      <span className="text-[#9CA3AF]">Ink Opacity</span>
+                      <span className="font-semibold text-[#F3F4F6]">
                         {Math.round(selectedElement.opacity * 100)}%
                       </span>
                     </div>
@@ -401,24 +401,24 @@ export const PropertiesPanel: React.FC<Props> = ({
                 </div>
               </div>
             ) : (
-              <div className="p-4 border border-dashed border-[#D4D4D8] rounded-xl text-center text-xs font-mono text-[#71717A]">
+              <div className="p-4 border border-dashed border-[#292E3A] rounded-xl text-center text-xs font-mono text-[#9CA3AF]">
                 Click any graphic on the pattern piece to inspect and transform it.
               </div>
             )}
 
             {/* Region Elements List */}
-            <div className="space-y-2 pt-1 border-t border-[#E4E4E7]">
+            <div className="space-y-2 pt-1 border-t border-[#292E3A]">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono font-bold text-[#09090B] uppercase">
+                <span className="text-[11px] font-mono font-bold text-[#F3F4F6] uppercase">
                   Piece Layers
                 </span>
-                <span className="text-[10px] font-mono text-[#71717A]">
+                <span className="text-[10px] font-mono text-[#9CA3AF]">
                   {regionElements.length} on {activePiece.shortCode}
                 </span>
               </div>
 
               {regionElements.length === 0 ? (
-                <div className="p-3 bg-[#FAFAFA] rounded-lg text-center text-[11px] font-mono text-[#71717A]">
+                <div className="p-3 bg-[#11141C] rounded-lg text-center text-[11px] font-mono text-[#9CA3AF]">
                   No elements on {activePiece.name} yet.
                 </div>
               ) : (
@@ -433,24 +433,24 @@ export const PropertiesPanel: React.FC<Props> = ({
                         }
                         className={`p-2 rounded-lg border flex items-center justify-between cursor-pointer transition-all ${
                           isSelected
-                            ? 'border-black bg-white ring-1 ring-black shadow-subtle'
-                            : 'border-[#E4E4E7] bg-[#FAFAFA] hover:bg-white'
+                            ? 'border-[#8B5CF6] bg-[#171A23] ring-1 ring-[#8B5CF6] shadow-subtle'
+                            : 'border-[#292E3A] bg-[#11141C] hover:bg-[#171A23]'
                         }`}
                       >
                         <div className="flex items-center gap-2">
                           {el.type === 'image' ? (
-                            <ImageIcon size={13} className="text-[#71717A]" />
+                            <ImageIcon size={13} className="text-[#9CA3AF]" />
                           ) : (
-                            <Type size={13} className="text-[#71717A]" />
+                            <Type size={13} className="text-[#9CA3AF]" />
                           )}
-                          <span className="text-xs font-mono font-medium text-[#09090B] truncate max-w-[130px]">
+                          <span className="text-xs font-mono font-medium text-[#F3F4F6] truncate max-w-[130px]">
                             {el.name}
                           </span>
                         </div>
 
                         <div className="flex items-center gap-1.5">
                           {el.locked && (
-                            <Lock size={11} className="text-[#A1A1AA]" />
+                            <Lock size={11} className="text-[#626978]" />
                           )}
                           <button
                             onClick={(e) => {
@@ -465,7 +465,7 @@ export const PropertiesPanel: React.FC<Props> = ({
                                     : project.selectedElementId,
                               });
                             }}
-                            className="p-1 hover:text-red-600 rounded text-[#A1A1AA]"
+                            className="p-1 hover:text-red-600 rounded text-[#626978]"
                           >
                             <Trash2 size={12} />
                           </button>
@@ -478,10 +478,10 @@ export const PropertiesPanel: React.FC<Props> = ({
             </div>
 
             {/* Print Finish Selector */}
-            <div className="space-y-2 pt-2 border-t border-[#E4E4E7]">
+            <div className="space-y-2 pt-2 border-t border-[#292E3A]">
               <div className="flex items-center gap-1.5">
-                <Printer size={13} className="text-[#09090B]" />
-                <span className="text-xs font-mono font-bold text-[#09090B] uppercase">
+                <Printer size={13} className="text-[#F3F4F6]" />
+                <span className="text-xs font-mono font-bold text-[#F3F4F6] uppercase">
                   Print Finish
                 </span>
               </div>
@@ -496,17 +496,17 @@ export const PropertiesPanel: React.FC<Props> = ({
                       }
                       className={`p-2.5 rounded-lg border cursor-pointer text-xs font-mono transition-all ${
                         isSelected
-                          ? 'border-black bg-[#FBFBFC] ring-1 ring-black font-semibold'
-                          : 'border-[#E4E4E7] bg-white hover:border-[#D4D4D8]'
+                          ? 'border-[#8B5CF6] bg-[#1E222D] ring-1 ring-[#8B5CF6] font-semibold'
+                          : 'border-[#292E3A] bg-[#171A23] hover:border-[#292E3A]'
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-[#09090B]">{finish.name}</span>
+                        <span className="text-[#F3F4F6]">{finish.name}</span>
                         {isSelected && (
                           <div className="w-1.5 h-1.5 rounded-full bg-black" />
                         )}
                       </div>
-                      <p className="text-[10px] text-[#71717A] mt-0.5 font-sans">
+                      <p className="text-[10px] text-[#9CA3AF] mt-0.5 font-sans">
                         {finish.description}
                       </p>
                     </div>
@@ -516,12 +516,12 @@ export const PropertiesPanel: React.FC<Props> = ({
             </div>
 
             {/* Quick Demo Artworks */}
-            <div className="space-y-2 pt-2 border-t border-[#E4E4E7]">
+            <div className="space-y-2 pt-2 border-t border-[#292E3A]">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono font-bold text-[#09090B] uppercase">
+                <span className="text-[11px] font-mono font-bold text-[#F3F4F6] uppercase">
                   Sample Graphics
                 </span>
-                <span className="text-[10px] font-mono text-[#71717A]">1-CLICK ADD</span>
+                <span className="text-[10px] font-mono text-[#9CA3AF]">1-CLICK ADD</span>
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <button
@@ -531,7 +531,7 @@ export const PropertiesPanel: React.FC<Props> = ({
                       'Emblem White'
                     )
                   }
-                  className="p-2 border border-[#E4E4E7] rounded-lg bg-[#111112] hover:ring-2 hover:ring-black flex flex-col items-center justify-center gap-1"
+                  className="p-2 border border-[#292E3A] rounded-lg bg-[#111112] hover:ring-2 hover:ring-[#8B5CF6] flex flex-col items-center justify-center gap-1"
                 >
                   <img
                     src="/artwork/threadlab_white.svg"
@@ -548,21 +548,21 @@ export const PropertiesPanel: React.FC<Props> = ({
                       'Emblem Black'
                     )
                   }
-                  className="p-2 border border-[#E4E4E7] rounded-lg bg-zinc-100 hover:ring-2 hover:ring-black flex flex-col items-center justify-center gap-1"
+                  className="p-2 border border-[#292E3A] rounded-lg bg-[#1E222D] hover:ring-2 hover:ring-[#8B5CF6] flex flex-col items-center justify-center gap-1"
                 >
                   <img
                     src="/artwork/threadlab_black.svg"
                     alt="Black Emblem"
                     className="w-8 h-8 object-contain"
                   />
-                  <span className="text-[9px] font-mono text-zinc-700">Emblem Blk</span>
+                  <span className="text-[9px] font-mono text-[#F3F4F6]">Emblem Blk</span>
                 </button>
 
                 <button
                   onClick={() =>
                     loadDemoArtwork('/artwork/tokyo_cyber.svg', 'Neo Tokyo')
                   }
-                  className="p-2 border border-[#E4E4E7] rounded-lg bg-zinc-900 hover:ring-2 hover:ring-black flex flex-col items-center justify-center gap-1"
+                  className="p-2 border border-[#292E3A] rounded-lg bg-zinc-900 hover:ring-2 hover:ring-[#8B5CF6] flex flex-col items-center justify-center gap-1"
                 >
                   <img
                     src="/artwork/tokyo_cyber.svg"
@@ -580,10 +580,10 @@ export const PropertiesPanel: React.FC<Props> = ({
         {activeTab === 'color' && (
           <div className="space-y-4">
             <div>
-              <span className="text-xs font-mono font-bold text-[#09090B] uppercase block">
+              <span className="text-xs font-mono font-bold text-[#F3F4F6] uppercase block">
                 Streetwear Color Palette
               </span>
-              <p className="text-[11px] text-[#71717A] mt-0.5">
+              <p className="text-[11px] text-[#9CA3AF] mt-0.5">
                 Curated heavy-dye shades designed for premium garment blanks.
               </p>
             </div>
@@ -597,17 +597,17 @@ export const PropertiesPanel: React.FC<Props> = ({
                   <button
                     key={color.hex}
                     onClick={() => onUpdateProject({ garmentColor: color.hex })}
-                    className="group flex flex-col items-center gap-1 p-1 rounded-lg hover:bg-[#F4F4F6] transition-all"
+                    className="group flex flex-col items-center gap-1 p-1 rounded-lg hover:bg-[#1E222D] transition-all"
                   >
                     <div
                       className={`w-11 h-11 rounded-lg border transition-all ${
                         isSelected
-                          ? 'ring-2 ring-black ring-offset-2 scale-105 border-black shadow-card'
-                          : 'border-black/10 group-hover:scale-105'
+                          ? 'ring-2 ring-[#8B5CF6] ring-offset-2 scale-105 border-[#8B5CF6] shadow-card'
+                          : 'border-[#8B5CF6]/10 group-hover:scale-105'
                       }`}
                       style={{ backgroundColor: color.hex }}
                     />
-                    <span className="text-[9px] font-mono text-[#71717A] text-center truncate max-w-full">
+                    <span className="text-[9px] font-mono text-[#9CA3AF] text-center truncate max-w-full">
                       {color.name}
                     </span>
                   </button>
@@ -615,8 +615,8 @@ export const PropertiesPanel: React.FC<Props> = ({
               })}
             </div>
 
-            <div className="pt-3 border-t border-[#E4E4E7] space-y-2">
-              <span className="text-[11px] font-mono font-semibold text-[#09090B] uppercase block">
+            <div className="pt-3 border-t border-[#292E3A] space-y-2">
+              <span className="text-[11px] font-mono font-semibold text-[#F3F4F6] uppercase block">
                 Custom Color Picker
               </span>
               <div className="flex items-center gap-2">
@@ -624,13 +624,13 @@ export const PropertiesPanel: React.FC<Props> = ({
                   type="color"
                   value={project.garmentColor}
                   onChange={(e) => onUpdateProject({ garmentColor: e.target.value })}
-                  className="w-9 h-9 p-0.5 border border-[#E4E4E7] rounded cursor-pointer bg-white"
+                  className="w-9 h-9 p-0.5 border border-[#292E3A] rounded cursor-pointer bg-[#171A23]"
                 />
                 <input
                   type="text"
                   value={project.garmentColor.toUpperCase()}
                   onChange={(e) => onUpdateProject({ garmentColor: e.target.value })}
-                  className="flex-1 font-mono text-xs font-semibold px-2.5 py-1.5 border border-[#E4E4E7] rounded outline-none uppercase"
+                  className="flex-1 font-mono text-xs font-semibold px-2.5 py-1.5 bg-[#1E222D] text-[#F3F4F6] border border-[#292E3A] rounded outline-none uppercase"
                 />
               </div>
             </div>
@@ -641,10 +641,10 @@ export const PropertiesPanel: React.FC<Props> = ({
         {activeTab === 'fabric' && (
           <div className="space-y-3.5">
             <div>
-              <span className="text-xs font-mono font-bold text-[#09090B] uppercase block">
+              <span className="text-xs font-mono font-bold text-[#F3F4F6] uppercase block">
                 Fabric Material & Weave
               </span>
-              <p className="text-[11px] text-[#71717A] mt-0.5">
+              <p className="text-[11px] text-[#9CA3AF] mt-0.5">
                 Simulates real fabric roughness, knit luster and micro-shadows.
               </p>
             </div>
@@ -664,22 +664,22 @@ export const PropertiesPanel: React.FC<Props> = ({
                     }
                     className={`p-3 rounded-lg border cursor-pointer transition-all ${
                       isSelected
-                        ? 'border-black bg-[#FBFBFC] shadow-subtle ring-1 ring-black'
-                        : 'border-[#E4E4E7] bg-white hover:border-[#D4D4D8]'
+                        ? 'border-[#8B5CF6] bg-[#1E222D] shadow-subtle ring-1 ring-[#8B5CF6]'
+                        : 'border-[#292E3A] bg-[#171A23] hover:border-[#292E3A]'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-bold text-[#09090B]">
+                      <span className="font-mono text-xs font-bold text-[#F3F4F6]">
                         {fabric.name}
                       </span>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#F4F4F6] border border-[#E4E4E7] text-[#09090B]">
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#1E222D] border border-[#292E3A] text-[#F3F4F6]">
                         {fabric.weight}
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#71717A] mt-1 font-sans">
+                    <p className="text-[11px] text-[#9CA3AF] mt-1 font-sans">
                       {fabric.description}
                     </p>
-                    <div className="mt-2 text-[10px] font-mono text-[#A1A1AA] flex items-center justify-between">
+                    <div className="mt-2 text-[10px] font-mono text-[#626978] flex items-center justify-between">
                       <span>{fabric.weaveDetail}</span>
                       <span>Roughness: {fabric.roughness}</span>
                     </div>
@@ -694,10 +694,10 @@ export const PropertiesPanel: React.FC<Props> = ({
         {activeTab === 'studio' && (
           <div className="space-y-4">
             <div>
-              <span className="text-xs font-mono font-bold text-[#09090B] uppercase block">
+              <span className="text-xs font-mono font-bold text-[#F3F4F6] uppercase block">
                 Studio Lighting Presets
               </span>
-              <p className="text-[11px] text-[#71717A] mt-0.5">
+              <p className="text-[11px] text-[#9CA3AF] mt-0.5">
                 High-end fashion photography lighting rigs.
               </p>
             </div>
@@ -712,19 +712,19 @@ export const PropertiesPanel: React.FC<Props> = ({
                     onClick={() => onUpdateProject({ lighting: light.id })}
                     className={`p-3 rounded-lg border cursor-pointer transition-all ${
                       isSelected
-                        ? 'border-black bg-[#FBFBFC] shadow-subtle ring-1 ring-black'
-                        : 'border-[#E4E4E7] bg-white hover:border-[#D4D4D8]'
+                        ? 'border-[#8B5CF6] bg-[#1E222D] shadow-subtle ring-1 ring-[#8B5CF6]'
+                        : 'border-[#292E3A] bg-[#171A23] hover:border-[#292E3A]'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-bold text-[#09090B]">
+                      <span className="font-mono text-xs font-bold text-[#F3F4F6]">
                         {light.name}
                       </span>
-                      <span className="text-[10px] font-mono text-[#71717A]">
+                      <span className="text-[10px] font-mono text-[#9CA3AF]">
                         {light.mainLightIntensity}x KEY
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#71717A] mt-1 font-sans">
+                    <p className="text-[11px] text-[#9CA3AF] mt-1 font-sans">
                       {light.description}
                     </p>
                   </div>
@@ -733,8 +733,8 @@ export const PropertiesPanel: React.FC<Props> = ({
             </div>
 
             {/* Studio Backdrop */}
-            <div className="pt-3 border-t border-[#E4E4E7] space-y-2">
-              <span className="text-[11px] font-mono font-semibold text-[#09090B] uppercase block">
+            <div className="pt-3 border-t border-[#292E3A] space-y-2">
+              <span className="text-[11px] font-mono font-semibold text-[#F3F4F6] uppercase block">
                 Viewport Backdrop
               </span>
               <div className="grid grid-cols-4 gap-2">
@@ -749,8 +749,8 @@ export const PropertiesPanel: React.FC<Props> = ({
                     onClick={() => onUpdateProject({ backgroundColor: bg.hex })}
                     className={`py-1.5 px-2 text-[10px] font-mono border rounded transition-all ${
                       project.backgroundColor === bg.hex
-                        ? 'border-black font-semibold bg-zinc-200'
-                        : 'border-[#E4E4E7] bg-white text-[#71717A]'
+                        ? 'border-[#8B5CF6] font-semibold bg-[#8B5CF6]/20 text-[#F3F4F6]'
+                        : 'border-[#292E3A] bg-[#171A23] text-[#9CA3AF]'
                     }`}
                   >
                     {bg.name}

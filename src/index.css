@@ -2,6 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg-main: #0B0D12;
+  --bg-workspace: #11141C;
+  --bg-panel: #171A23;
+  --bg-secondary: #1E222D;
+  --border-color: #292E3A;
+  --accent-primary: #8B5CF6;
+  --accent-hover: #A78BFA;
+  --text-primary: #F3F4F6;
+  --text-secondary: #9CA3AF;
+  --text-disabled: #626978;
+}
+
 @layer base {
   * {
     box-sizing: border-box;
@@ -10,33 +23,33 @@
   }
 
   body {
-    background-color: #F6F6F7;
-    color: #09090B;
+    background-color: var(--bg-main);
+    color: var(--text-primary);
     user-select: none;
     font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
   }
 
-  /* Custom subtle minimalist scrollbar */
+  /* Custom subtle dark industrial scrollbar */
   ::-webkit-scrollbar {
-    width: 5px;
-    height: 5px;
+    width: 6px;
+    height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: transparent;
+    background: var(--bg-main);
   }
   ::-webkit-scrollbar-thumb {
-    background: #D4D4D8;
+    background: #292E3A;
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #A1A1AA;
+    background: #3F4658;
   }
 }
 
 /* Custom range slider styling */
 input[type=range] {
   -webkit-appearance: none;
-  background: #E4E4E7;
+  background: #292E3A;
   border-radius: 9999px;
   height: 4px;
   outline: none;
@@ -48,20 +61,21 @@ input[type=range]::-webkit-slider-thumb {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #09090B;
+  background: var(--accent-primary);
   cursor: pointer;
-  transition: transform 0.1s ease;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  transition: transform 0.1s ease, background-color 0.15s ease;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
 
 input[type=range]::-webkit-slider-thumb:hover {
-  transform: scale(1.2);
+  transform: scale(1.15);
+  background: var(--accent-hover);
 }
 
-/* Streetwear grid subtle background pattern */
+/* Dark industrial grid subtle background pattern */
 .studio-grid-bg {
   background-image: 
-    linear-gradient(to right, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
   background-size: 32px 32px;
 }

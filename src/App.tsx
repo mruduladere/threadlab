@@ -23,8 +23,32 @@ export function App() {
   const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
+  // Split-view adjustable divider state
+  const [splitRatio, setSplitRatio] = useState<number>(50);
+  const [isDraggingDivider, setIsDraggingDivider] = useState<boolean>(false);
+  const workspaceRef = useRef<HTMLElement>(null);
+
   // Viewport Ref for export and camera triggers
   const viewportRef = useRef<ViewportHandle>(null);
+
+  // Handle split-view divider drag
+  useEffect(() => {
+    if (!isDraggingDivider) return;
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!workspaceRef.current) return;
+      const rect = workspaceRef.current.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const pct = ((e.clientX - rect.left) / rect.width) * 100;
+      setSplitRatio(Math.max(25, Math.min(75, pct)));
+    };
+    const handleMouseUp = () => setIsDraggingDivider(false);
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isDraggingDivider]);
 
   // Update project with undo/redo history tracking
   const handleUpdateProject = (updates: Partial<ProjectState>, recordHistory = true) => {
@@ -212,7 +236,7 @@ export function App() {
   }
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#F6F6F7]">
+    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#0B0D12] text-[#F3F4F6]">
       {/* 1. Top Navigation */}
       <TopNav
         project={project}
@@ -230,14 +254,15 @@ export function App() {
       />
 
       {/* 2. Main Studio Workspace: 2D Pattern Editor + 3D Viewport + Properties Panel */}
-      <main className="flex-1 flex overflow-hidden relative">
+      <main className="flex-1 flex overflow-hidden relative min-h-0">
         {/* Center Workspace Panels */}
-        <section className="flex-1 h-full relative overflow-hidden flex">
+        <section ref={workspaceRef} className="flex-1 h-full relative overflow-hidden flex min-w-0">
           {/* A. 2D FLAT GARMENT EDITOR */}
           {(project.viewMode === 'split' || project.viewMode === '2d-only') && (
             <div
-              className={`h-full relative overflow-hidden border-r border-[#E4E4E7] ${
-                project.viewMode === 'split' ? 'w-1/2' : 'w-full'
+              style={project.viewMode === 'split' ? { width: `${splitRatio}%` } : undefined}
+              className={`h-full relative overflow-hidden min-w-0 ${
+                project.viewMode === 'split' ? 'shrink-0' : 'w-full'
               }`}
             >
               <PatternEditor2D
@@ -248,11 +273,32 @@ export function App() {
             </div>
           )}
 
+          {/* ADJUSTABLE SPLIT-VIEW DIVIDER */}
+          {project.viewMode === 'split' && (
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              title="Drag to resize 2D & 3D panels"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                setIsDraggingDivider(true);
+              }}
+              className={`w-1.5 h-full shrink-0 cursor-col-resize flex items-center justify-center transition-colors z-20 border-x border-[#292E3A] ${
+                isDraggingDivider
+                  ? 'bg-[#8B5CF6]'
+                  : 'bg-[#171A23] hover:bg-[#8B5CF6]/60'
+              }`}
+            >
+              <div className="w-0.5 h-8 rounded-full bg-[#626978]" />
+            </div>
+          )}
+
           {/* B. REAL-TIME 3D GARMENT PREVIEW */}
           {(project.viewMode === 'split' || project.viewMode === '3d-only') && (
             <div
-              className={`h-full relative overflow-hidden flex flex-col ${
-                project.viewMode === 'split' ? 'w-1/2' : 'w-full'
+              style={project.viewMode === 'split' ? { width: `calc(${100 - splitRatio}% - 6px)` } : undefined}
+              className={`h-full relative overflow-hidden flex flex-col min-w-0 ${
+                project.viewMode === 'split' ? 'flex-1' : 'w-full'
               }`}
             >
               <ThreeGarmentViewer

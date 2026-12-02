@@ -36,10 +36,10 @@ export const BottomToolbar: React.FC<Props> = ({
   ];
 
   return (
-    <footer className="h-12 border-t border-[#E4E4E7] bg-white flex items-center justify-between px-5 select-none z-30 shrink-0">
+    <footer className="h-12 border-t border-[#292E3A] bg-[#171A23] flex items-center justify-between px-5 select-none z-30 shrink-0">
       {/* Left: Camera View Angles */}
       <div className="flex items-center gap-1.5">
-        <span className="text-[10px] font-mono text-[#71717A] uppercase mr-1">
+        <span className="text-[10px] font-mono text-[#9CA3AF] uppercase mr-1">
           Camera:
         </span>
         {cameraAngles.map((angle) => {
@@ -51,8 +51,8 @@ export const BottomToolbar: React.FC<Props> = ({
               onClick={() => onSelectCameraPreset(angle.id)}
               className={`px-3 py-1 rounded text-xs font-mono font-medium transition-all ${
                 isActive
-                  ? 'bg-black text-white shadow-subtle'
-                  : 'text-[#71717A] hover:text-[#09090B] hover:bg-[#F4F4F6]'
+                  ? 'bg-[#8B5CF6] text-white shadow-subtle'
+                  : 'text-[#9CA3AF] hover:text-[#F3F4F6] hover:bg-[#1E222D]'
               }`}
             >
               {angle.label}
@@ -67,8 +67,8 @@ export const BottomToolbar: React.FC<Props> = ({
           onClick={onToggleAutoRotate}
           className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-mono font-medium border transition-all ${
             autoRotate
-              ? 'bg-black text-white border-black'
-              : 'bg-white text-[#09090B] border-[#E4E4E7] hover:bg-[#F4F4F6]'
+              ? 'bg-[#8B5CF6] text-white border-black'
+              : 'bg-[#171A23] text-[#F3F4F6] border-[#292E3A] hover:bg-[#1E222D]'
           }`}
         >
           <RotateCw size={13} className={autoRotate ? 'animate-spin' : ''} />
@@ -77,11 +77,11 @@ export const BottomToolbar: React.FC<Props> = ({
 
         <div className="h-4 w-[1px] bg-[#E4E4E7]" />
 
-        <div className="flex items-center border border-[#E4E4E7] rounded bg-white">
+        <div className="flex items-center border border-[#292E3A] rounded bg-[#171A23]">
           <button
             onClick={() => onZoom(-1)}
             title="Zoom Out"
-            className="p-1.5 text-[#71717A] hover:text-[#09090B] hover:bg-[#F4F4F6] rounded-l transition-colors"
+            className="p-1.5 text-[#9CA3AF] hover:text-[#F3F4F6] hover:bg-[#1E222D] rounded-l transition-colors"
           >
             <ZoomOut size={14} />
           </button>
@@ -89,7 +89,7 @@ export const BottomToolbar: React.FC<Props> = ({
           <button
             onClick={() => onZoom(1)}
             title="Zoom In"
-            className="p-1.5 text-[#71717A] hover:text-[#09090B] hover:bg-[#F4F4F6] rounded-r transition-colors"
+            className="p-1.5 text-[#9CA3AF] hover:text-[#F3F4F6] hover:bg-[#1E222D] rounded-r transition-colors"
           >
             <ZoomIn size={14} />
           </button>
@@ -100,7 +100,7 @@ export const BottomToolbar: React.FC<Props> = ({
       <div className="flex items-center gap-2">
         <button
           onClick={onOpenExportModal}
-          className="flex items-center gap-1.5 px-3 py-1 text-xs font-mono font-semibold bg-[#F4F4F6] hover:bg-[#E4E4E7] text-[#09090B] rounded border border-[#E4E4E7] transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1 text-xs font-mono font-semibold bg-[#1E222D] hover:bg-[#292E3A] text-[#F3F4F6] rounded border border-[#292E3A] transition-colors"
         >
           <Camera size={13} />
           <span>Quick Capture</span>

@@ -62,14 +62,14 @@ export const TopNav: React.FC<Props> = ({
   };
 
   return (
-    <header className="h-14 border-b border-[#E4E4E7] bg-white flex items-center justify-between px-5 select-none z-30 shrink-0">
+    <header className="h-14 border-b border-[#292E3A] bg-[#171A23] flex items-center justify-between px-5 select-none z-30 shrink-0">
       {/* Left: Brand Wordmark, Back to Dashboard & Change Garment */}
       <div className="flex items-center gap-4">
         {/* Back to Dashboard Button */}
         <button
           onClick={onReturnToDashboard}
           title="Return to Garment Catalog Dashboard"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E4E7] text-xs font-mono font-semibold text-[#09090B] bg-[#F4F4F6] hover:bg-[#E4E4E7] transition-all shadow-subtle"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#292E3A] text-xs font-mono font-semibold text-[#F3F4F6] bg-[#1E222D] hover:bg-[#292E3A] transition-all shadow-subtle"
         >
           <LayoutGrid size={13} />
           <span>← DASHBOARD</span>
@@ -81,19 +81,19 @@ export const TopNav: React.FC<Props> = ({
         <div className="relative">
           <button
             onClick={() => setIsGarmentMenuOpen(!isGarmentMenuOpen)}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#E4E4E7] bg-white text-xs font-mono font-semibold text-[#09090B] hover:bg-[#F4F4F6] transition-all shadow-subtle"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#292E3A] bg-[#171A23] text-xs font-mono font-semibold text-[#F3F4F6] hover:bg-[#1E222D] transition-all shadow-subtle"
           >
             <Shirt size={13} />
             <span>{activeGarment.name}</span>
-            <span className="text-[10px] text-[#71717A] bg-[#F4F4F6] px-1.5 py-0.5 rounded border border-[#E4E4E7]">
+            <span className="text-[10px] text-[#9CA3AF] bg-[#1E222D] px-1.5 py-0.5 rounded border border-[#292E3A]">
               {activeGarment.gsm}
             </span>
-            <ChevronDown size={12} className="text-[#71717A]" />
+            <ChevronDown size={12} className="text-[#9CA3AF]" />
           </button>
 
           {isGarmentMenuOpen && (
-            <div className="absolute top-full left-0 mt-1.5 w-64 bg-white rounded-xl border border-[#E4E4E7] shadow-float p-1.5 z-50 flex flex-col gap-1">
-              <span className="text-[10px] font-mono uppercase text-[#71717A] px-2.5 py-1 font-bold">
+            <div className="absolute top-full left-0 mt-1.5 w-64 bg-[#171A23] rounded-xl border border-[#292E3A] shadow-float p-1.5 z-50 flex flex-col gap-1">
+              <span className="text-[10px] font-mono uppercase text-[#9CA3AF] px-2.5 py-1 font-bold">
                 Switch 3D Garment
               </span>
               {GARMENTS.map((g) => (
@@ -105,15 +105,15 @@ export const TopNav: React.FC<Props> = ({
                   }}
                   className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-mono text-left transition-all ${
                     g.id === project.garment
-                      ? 'bg-black text-white font-bold'
-                      : 'text-[#09090B] hover:bg-[#F4F4F6]'
+                      ? 'bg-[#8B5CF6] text-white font-bold'
+                      : 'text-[#F3F4F6] hover:bg-[#1E222D]'
                   }`}
                 >
                   <div className="flex flex-col">
                     <span>{g.name}</span>
                     <span
                       className={`text-[10px] ${
-                        g.id === project.garment ? 'text-[#D4D4D8]' : 'text-[#71717A]'
+                        g.id === project.garment ? 'text-[#D4D4D8]' : 'text-[#9CA3AF]'
                       }`}
                     >
                       {g.fit}
@@ -122,8 +122,8 @@ export const TopNav: React.FC<Props> = ({
                   <span
                     className={`text-[10px] px-1.5 py-0.5 rounded ${
                       g.id === project.garment
-                        ? 'bg-white/20 text-white'
-                        : 'bg-[#F4F4F6] text-[#71717A]'
+                        ? 'bg-[#171A23]/20 text-white'
+                        : 'bg-[#1E222D] text-[#9CA3AF]'
                     }`}
                   >
                     {g.gsm}
@@ -152,11 +152,11 @@ export const TopNav: React.FC<Props> = ({
                   }
                 }}
                 autoFocus
-                className="font-mono text-xs font-semibold px-2 py-1 border border-black rounded outline-none w-52 text-[#09090B]"
+                className="font-mono text-xs font-semibold px-2 py-1 border border-black rounded outline-none w-52 text-[#F3F4F6]"
               />
               <button
                 onClick={handleSaveTitle}
-                className="p-1 hover:bg-[#F4F4F6] rounded text-emerald-600"
+                className="p-1 hover:bg-[#1E222D] rounded text-emerald-600"
               >
                 <Check size={14} />
               </button>
@@ -167,14 +167,14 @@ export const TopNav: React.FC<Props> = ({
                 setTempTitle(project.name);
                 setIsEditingTitle(true);
               }}
-              className="flex items-center gap-2 hover:bg-[#F4F4F6] px-2 py-1 rounded transition-colors group"
+              className="flex items-center gap-2 hover:bg-[#1E222D] px-2 py-1 rounded transition-colors group"
             >
-              <span className="font-mono text-xs font-semibold text-[#09090B]">
+              <span className="font-mono text-xs font-semibold text-[#F3F4F6]">
                 {project.name}
               </span>
               <Edit2
                 size={11}
-                className="text-[#A1A1AA] opacity-0 group-hover:opacity-100 transition-opacity"
+                className="text-[#626978] opacity-0 group-hover:opacity-100 transition-opacity"
               />
             </button>
           )}
@@ -184,12 +184,12 @@ export const TopNav: React.FC<Props> = ({
       {/* Center: Split View Controls & History Controls */}
       <div className="flex items-center gap-3">
         {/* Undo / Redo */}
-        <div className="flex items-center border border-[#E4E4E7] rounded-lg p-0.5 bg-[#F4F4F6]">
+        <div className="flex items-center border border-[#292E3A] rounded-lg p-0.5 bg-[#1E222D]">
           <button
             onClick={onUndo}
             disabled={!canUndo}
             title="Undo (Ctrl+Z)"
-            className="p-1.5 rounded hover:bg-white text-[#09090B] disabled:opacity-30 disabled:hover:bg-transparent transition-all"
+            className="p-1.5 rounded hover:bg-[#171A23] text-[#F3F4F6] disabled:opacity-30 disabled:hover:bg-transparent transition-all"
           >
             <Undo2 size={14} />
           </button>
@@ -198,21 +198,21 @@ export const TopNav: React.FC<Props> = ({
             onClick={onRedo}
             disabled={!canRedo}
             title="Redo (Ctrl+Y)"
-            className="p-1.5 rounded hover:bg-white text-[#09090B] disabled:opacity-30 disabled:hover:bg-transparent transition-all"
+            className="p-1.5 rounded hover:bg-[#171A23] text-[#F3F4F6] disabled:opacity-30 disabled:hover:bg-transparent transition-all"
           >
             <Redo2 size={14} />
           </button>
         </div>
 
         {/* View Mode Switcher */}
-        <div className="flex items-center border border-[#E4E4E7] rounded-lg p-0.5 bg-[#F4F4F6]">
+        <div className="flex items-center border border-[#292E3A] rounded-lg p-0.5 bg-[#1E222D]">
           <button
             onClick={() => onUpdateProject({ viewMode: 'split' })}
             title="Split 2D / 3D View"
             className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-mono font-medium transition-all ${
               project.viewMode === 'split'
-                ? 'bg-white shadow-subtle text-[#09090B]'
-                : 'text-[#71717A] hover:text-[#09090B]'
+                ? 'bg-[#171A23] shadow-subtle text-[#F3F4F6]'
+                : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
             }`}
           >
             <Columns size={12} />
@@ -224,8 +224,8 @@ export const TopNav: React.FC<Props> = ({
             title="2D Pattern Only"
             className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-mono font-medium transition-all ${
               project.viewMode === '2d-only'
-                ? 'bg-white shadow-subtle text-[#09090B]'
-                : 'text-[#71717A] hover:text-[#09090B]'
+                ? 'bg-[#171A23] shadow-subtle text-[#F3F4F6]'
+                : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
             }`}
           >
             <Square size={12} />
@@ -237,8 +237,8 @@ export const TopNav: React.FC<Props> = ({
             title="3D Viewport Only"
             className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-mono font-medium transition-all ${
               project.viewMode === '3d-only'
-                ? 'bg-white shadow-subtle text-[#09090B]'
-                : 'text-[#71717A] hover:text-[#09090B]'
+                ? 'bg-[#171A23] shadow-subtle text-[#F3F4F6]'
+                : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
             }`}
           >
             <Box size={12} />
@@ -252,7 +252,7 @@ export const TopNav: React.FC<Props> = ({
         <button
           onClick={onOpenProjectsModal}
           title="Open Saved Projects"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E4E7] text-xs font-mono font-medium text-[#09090B] hover:bg-[#F4F4F6] transition-all shadow-subtle"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#292E3A] text-xs font-mono font-medium text-[#F3F4F6] hover:bg-[#1E222D] transition-all shadow-subtle"
         >
           <FolderOpen size={13} />
           <span className="hidden sm:inline">PROJECTS</span>
@@ -262,7 +262,7 @@ export const TopNav: React.FC<Props> = ({
           onClick={onSave}
           disabled={isSaving}
           title="Save Project (Ctrl+S)"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E4E7] text-xs font-mono font-medium text-[#09090B] hover:bg-[#F4F4F6] transition-all shadow-subtle disabled:opacity-50"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#292E3A] text-xs font-mono font-medium text-[#F3F4F6] hover:bg-[#1E222D] transition-all shadow-subtle disabled:opacity-50"
         >
           <Save size={13} />
           <span>{isSaving ? 'SAVED' : 'SAVE'}</span>
@@ -271,7 +271,7 @@ export const TopNav: React.FC<Props> = ({
         <button
           onClick={onOpenExportModal}
           title="Open Export Studio"
-          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-black text-white text-xs font-mono font-semibold hover:bg-[#27272A] transition-all shadow-subtle"
+          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#8B5CF6] text-white text-xs font-mono font-semibold hover:bg-[#A78BFA] transition-all shadow-subtle"
         >
           <Download size={13} />
           <span>EXPORT STUDIO</span>
