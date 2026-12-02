@@ -105,6 +105,15 @@ export class GarmentTextureCompositor {
     const elCanvasY = (centerV + dirY * (el.y / piece.heightCm) * spanV) * size;
 
     ctx.save();
+    // Clip strictly to this pattern piece's UV island so artwork never bleeds onto other garment parts
+    const clipX = (centerU - spanU / 2) * size;
+    const clipY = (centerV - spanV / 2) * size;
+    const clipW = spanU * size;
+    const clipH = spanV * size;
+    ctx.beginPath();
+    ctx.rect(clipX, clipY, clipW, clipH);
+    ctx.clip();
+
     ctx.globalAlpha = Math.max(0, Math.min(1, el.opacity));
 
     ctx.translate(elCanvasX, elCanvasY);

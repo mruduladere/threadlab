@@ -118,7 +118,7 @@ export function App() {
       id: 'project-' + Date.now(),
       name: `${garmentId.toUpperCase().replace('-', ' ')} DESIGN`,
       garment: garmentId,
-      activeRegion: pieces[0]?.id || 'front',
+      activeRegion: pieces.some((p) => p.id === 'front') ? 'front' : pieces[0]?.id || 'front',
       createdAt: Date.now(),
       updatedAt: Date.now(),
       elements: DEFAULT_PROJECT.elements.map((el) => ({
@@ -147,7 +147,11 @@ export function App() {
 
     handleUpdateProject({
       garment: garmentId,
-      activeRegion: validPieceIds.has(project.activeRegion) ? project.activeRegion : pieces[0]?.id || 'front',
+      activeRegion: validPieceIds.has(project.activeRegion)
+        ? project.activeRegion
+        : pieces.some((p) => p.id === 'front')
+        ? 'front'
+        : pieces[0]?.id || 'front',
       elements: updatedElements,
     });
   };

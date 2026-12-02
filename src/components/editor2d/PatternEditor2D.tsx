@@ -279,11 +279,14 @@ export const PatternEditor2D: React.FC<Props> = ({
         setUploadError('Invalid or corrupted image file. Please try another file.');
       };
       img.onload = () => {
+        const activePiece = pieces.find((p) => p.id === project.activeRegion) || pieces[0];
+        const maxW = Math.max(3, Math.min(18, activePiece.widthCm * 0.45));
+        const maxH = Math.max(2, Math.min(20, activePiece.heightCm * 0.45));
         const aspect = img.width / (img.height || 1);
-        let wCm = 24;
+        let wCm = maxW;
         let hCm = wCm / aspect;
-        if (hCm > 32) {
-          hCm = 32;
+        if (hCm > maxH) {
+          hCm = maxH;
           wCm = hCm * aspect;
         }
 
