@@ -83,6 +83,7 @@ export const PatternEditor2D: React.FC<Props> = ({
 
   // Destination piece hover state during cross-piece dragging
   const [hoveredDestPieceId, setHoveredDestPieceId] = useState<PatternRegionId | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   // Transform interaction state
   const [dragMode, setDragMode] = useState<
@@ -258,13 +259,27 @@ export const PatternEditor2D: React.FC<Props> = ({
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setUploadError(null);
+
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/svg+xml'];
+    if (file.type && !allowedTypes.includes(file.type.toLowerCase())) {
+      setUploadError('Unsupported image format. Please upload PNG, JPG, WebP, or SVG.');
+      e.target.value = '';
+      return;
+    }
 
     const reader = new FileReader();
+    reader.onerror = () => {
+      setUploadError('Failed to read image file. Please try another file.');
+    };
     reader.onload = (event) => {
       const dataUrl = event.target?.result as string;
       const img = new Image();
+      img.onerror = () => {
+        setUploadError('Invalid or corrupted image file. Please try another file.');
+      };
       img.onload = () => {
-        const aspect = img.width / img.height;
+        const aspect = img.width / (img.height || 1);
         let wCm = 24;
         let hCm = wCm / aspect;
         if (hCm > 32) {
@@ -698,6 +713,18 @@ export const PatternEditor2D: React.FC<Props> = ({
         className="flex-1 w-full h-full relative cursor-default overflow-hidden bg-[#11141C]"
         onMouseDown={handleMouseDownBackground}
       >
+        {/* Upload Error Banner */}
+        {uploadError && (
+          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 bg-red-950/95 border border-red-700 text-red-200 px-4 py-1.5 rounded-lg shadow-lg flex items-center gap-3 text-xs font-mono">
+            <span>{uploadError}</span>
+            <button
+              onClick={() => setUploadError(null)}
+              className="text-red-400 hover:text-white font-bold"
+            >
+              ✕
+            </button>
+          </div>
+        )}
         {/* Drag Transfer Notification Banner */}
         {hoveredDestPieceId && (
           <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 bg-[#8B5CF6] text-white px-4 py-1.5 rounded-full shadow-lg flex items-center gap-2 text-xs font-mono font-bold pointer-events-none">
@@ -922,33 +949,7 @@ export const PatternEditor2D: React.FC<Props> = ({
                     const halfW = elWidthPx / 2;
                     const halfH = elHeightPx / 2;
 
-                    // Handle dragging a pattern piece independently of the fixed grid
-  useEffect(() => {
-    if (!draggingPiece) return;
-    const handleMove = (e: MouseEvent) => {
-      const dxScreen = (e.clientX - draggingPiece.startMouseX) / zoom;
-      const dyScreen = (e.clientY - draggingPiece.startMouseY) / zoom;
-      let nextDx = draggingPiece.initialDx + dxScreen;
-      let nextDy = draggingPiece.initialDy + dyScreen;
-      if (snapToGrid) {
-        nextDx = Math.round(nextDx / PX_PER_CM) * PX_PER_CM;
-        nextDy = Math.round(nextDy / PX_PER_CM) * PX_PER_CM;
-      }
-      setPieceOffsets((prev) => ({
-        ...prev,
-        [draggingPiece.id]: { dx: nextDx, dy: nextDy },
-      }));
-    };
-    const handleUp = () => setDraggingPiece(null);
-    window.addEventListener('mousemove', handleMove);
-    window.addEventListener('mouseup', handleUp);
-    return () => {
-      window.removeEventListener('mousemove', handleMove);
-      window.removeEventListener('mouseup', handleUp);
-    };
-  }, [draggingPiece, zoom, snapToGrid]);
-
-  return (
+                    return (
                       <g
                         key={el.id}
                         transform={`translate(${el.x * PX_PER_CM}, ${el.y * PX_PER_CM}) rotate(${el.rotation})`}
