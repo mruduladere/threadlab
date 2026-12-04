@@ -406,6 +406,27 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
               const posAttr = geom.attributes.position;
               if (!posAttr) return;
 
+              // For heavy-hoodie: smoothly lift and structure the hood vertices above the neckline
+              // so the hood stands upright with a visible open silhouette rather than folding flat.
+              if (project.garment === 'heavy-hoodie') {
+                const invMat = new THREE.Matrix4().copy(mesh.matrixWorld).invert();
+                const tmpV = new THREE.Vector3();
+                const hoodBaseY = finalCenter.y + finalSize.y * 0.20;
+                const hoodSpanY = Math.max(0.01, finalSize.y * 0.30);
+                for (let i = 0; i < posAttr.count; i++) {
+                  tmpV.fromBufferAttribute(posAttr, i).applyMatrix4(mesh.matrixWorld);
+                  if (tmpV.y > hoodBaseY) {
+                    const t = Math.min(1, (tmpV.y - hoodBaseY) / hoodSpanY);
+                    tmpV.y += t * 0.14 * finalSize.y;
+                    tmpV.z += Math.sin(t * Math.PI) * 0.05 * finalSize.z;
+                    tmpV.applyMatrix4(invMat);
+                    posAttr.setXYZ(i, tmpV.x, tmpV.y, tmpV.z);
+                  }
+                }
+                posAttr.needsUpdate = true;
+                geom.computeVertexNormals();
+              }
+
               const uvArray = new Float32Array(posAttr.count * 2);
               const vA = new THREE.Vector3();
               const vB = new THREE.Vector3();
