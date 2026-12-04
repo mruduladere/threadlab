@@ -105,7 +105,8 @@ export class GarmentTextureCompositor {
     const elCanvasY = (centerV + dirY * (el.y / piece.heightCm) * spanV) * size;
 
     ctx.save();
-    // Clip strictly to this pattern piece's UV island so artwork never bleeds onto other garment parts
+    // Clip strictly to this pattern piece's UV island AND its exact 2D polygon boundary (piece.svgPath)
+    // so any part of a graphic outside the polygon is invisible and never bleeds onto other pieces.
     const clipX = (centerU - spanU / 2) * size;
     const clipY = (centerV - spanV / 2) * size;
     const clipW = spanU * size;
@@ -113,6 +114,15 @@ export class GarmentTextureCompositor {
     ctx.beginPath();
     ctx.rect(clipX, clipY, clipW, clipH);
     ctx.clip();
+
+    if (piece.svgPath && typeof Path2D !== 'undefined') {
+      ctx.save();
+      ctx.translate(centerU * size, centerV * size);
+      ctx.scale(pxPerCmX / PX_PER_CM, pxPerCmY / PX_PER_CM);
+      const poly = new Path2D(piece.svgPath);
+      ctx.clip(poly);
+      ctx.restore();
+    }
 
     ctx.globalAlpha = Math.max(0, Math.min(1, el.opacity));
 

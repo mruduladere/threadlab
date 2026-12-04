@@ -387,7 +387,8 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
 
           const pieces = PATTERN_PIECES_BY_GARMENT[project.garment] || PATTERN_PIECES_BY_GARMENT['oversized-tee'];
           const pieceMap = new Map(pieces.map((p) => [p.id, p]));
-          const sleeveSplitX = finalSize.x * 0.24;
+          const sleeveSplitX = finalSize.x * 0.28;
+          const armholeY = finalCenter.y + finalSize.y * 0.02;
           const hoodSplitY = finalCenter.y + finalSize.y * 0.22;
 
           model.traverse((child) => {
@@ -432,6 +433,14 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
               const vB = new THREE.Vector3();
               const vC = new THREE.Vector3();
 
+              // First pass: compute exact local bounds for each region so sleeves/hoods map 1:1 without stretching
+              const regionBounds: Record<string, { minY: number; maxY: number; minZ: number; maxZ: number }> = {
+                'left-sleeve': { minY: Infinity, maxY: -Infinity, minZ: Infinity, maxZ: -Infinity },
+                'right-sleeve': { minY: Infinity, maxY: -Infinity, minZ: Infinity, maxZ: -Infinity },
+                'hood': { minY: Infinity, maxY: -Infinity, minZ: Infinity, maxZ: -Infinity },
+              };
+              const triRegions: Array<'front' | 'back' | 'left-sleeve' | 'right-sleeve' | 'hood'> = [];
+
               for (let i = 0; i < posAttr.count; i += 3) {
                 vA.fromBufferAttribute(posAttr, i).applyMatrix4(mesh.matrixWorld);
                 vB.fromBufferAttribute(posAttr, i + 1).applyMatrix4(mesh.matrixWorld);
@@ -446,12 +455,32 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
 
                 if (project.garment === 'heavy-hoodie' && cy + finalCenter.y > hoodSplitY && pieceMap.has('hood')) {
                   regionId = 'hood';
-                } else if (cx < -sleeveSplitX && pieceMap.has('left-sleeve')) {
+                } else if (cx < -sleeveSplitX && cy + finalCenter.y > armholeY && pieceMap.has('left-sleeve')) {
                   regionId = 'left-sleeve';
-                } else if (cx > sleeveSplitX && pieceMap.has('right-sleeve')) {
+                } else if (cx > sleeveSplitX && cy + finalCenter.y > armholeY && pieceMap.has('right-sleeve')) {
                   regionId = 'right-sleeve';
                 }
 
+                triRegions.push(regionId);
+                if (regionBounds[regionId]) {
+                  const rb = regionBounds[regionId];
+                  for (const v of [vA, vB, vC]) {
+                    const vy = v.y - finalCenter.y;
+                    const vz = v.z - finalCenter.z;
+                    if (vy < rb.minY) rb.minY = vy;
+                    if (vy > rb.maxY) rb.maxY = vy;
+                    if (vz < rb.minZ) rb.minZ = vz;
+                    if (vz > rb.maxZ) rb.maxZ = vz;
+                  }
+                }
+              }
+
+              for (let i = 0, tIdx = 0; i < posAttr.count; i += 3, tIdx++) {
+                vA.fromBufferAttribute(posAttr, i).applyMatrix4(mesh.matrixWorld);
+                vB.fromBufferAttribute(posAttr, i + 1).applyMatrix4(mesh.matrixWorld);
+                vC.fromBufferAttribute(posAttr, i + 2).applyMatrix4(mesh.matrixWorld);
+
+                const regionId = triRegions[tIdx];
                 const piece = pieceMap.get(regionId) || pieceMap.get('front') || pieces[0];
                 const { centerU, centerV, spanU, spanV } = piece.uvMapping;
 
@@ -471,14 +500,22 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
                     nx = (-vx + sleeveSplitX) / (sleeveSplitX * 2);
                     ny = 1 - (vy + finalSize.y * 0.5) / finalSize.y;
                   } else if (regionId === 'left-sleeve') {
-                    nx = (-vz + finalSize.z * 0.45) / (finalSize.z * 0.9);
-                    ny = 1 - (vy + finalSize.y * 0.45) / (finalSize.y * 0.85);
+                    const rb = regionBounds['left-sleeve'];
+                    const spanZ = Math.max(0.01, rb.maxZ - rb.minZ);
+                    const spanY = Math.max(0.01, rb.maxY - rb.minY);
+                    nx = (vz - rb.minZ) / spanZ;
+                    ny = 1 - (vy - rb.minY) / spanY;
                   } else if (regionId === 'right-sleeve') {
-                    nx = (vz + finalSize.z * 0.45) / (finalSize.z * 0.9);
-                    ny = 1 - (vy + finalSize.y * 0.45) / (finalSize.y * 0.85);
+                    const rb = regionBounds['right-sleeve'];
+                    const spanZ = Math.max(0.01, rb.maxZ - rb.minZ);
+                    const spanY = Math.max(0.01, rb.maxY - rb.minY);
+                    nx = 1 - (vz - rb.minZ) / spanZ;
+                    ny = 1 - (vy - rb.minY) / spanY;
                   } else if (regionId === 'hood') {
+                    const rb = regionBounds['hood'];
+                    const spanY = Math.max(0.01, rb.maxY - rb.minY);
                     nx = (vx + finalSize.x * 0.25) / (finalSize.x * 0.5);
-                    ny = 1 - (vy - finalSize.y * 0.2) / (finalSize.y * 0.35);
+                    ny = 1 - (vy - rb.minY) / spanY;
                   }
 
                   nx = Math.max(0.02, Math.min(0.98, nx));
