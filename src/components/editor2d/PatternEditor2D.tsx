@@ -261,9 +261,10 @@ export const PatternEditor2D: React.FC<Props> = ({
     if (!file) return;
     setUploadError(null);
 
-    const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/svg+xml'];
-    if (file.type && !allowedTypes.includes(file.type.toLowerCase())) {
-      setUploadError('Unsupported image format. Please upload PNG, JPG, WebP, or SVG.');
+    const isImageMime = file.type && file.type.toLowerCase().startsWith('image/');
+    const isImageExt = /\.(png|jpe?g|webp|svg|gif|bmp|avif)$/i.test(file.name);
+    if (!isImageMime && !isImageExt) {
+      setUploadError('Unsupported file format. Please upload a PNG, JPG, JPEG, WebP, or SVG image.');
       e.target.value = '';
       return;
     }
@@ -273,12 +274,28 @@ export const PatternEditor2D: React.FC<Props> = ({
       setUploadError('Failed to read image file. Please try another file.');
     };
     reader.onload = (event) => {
-      const dataUrl = event.target?.result as string;
+      const rawDataUrl = event.target?.result as string;
       const img = new Image();
       img.onerror = () => {
         setUploadError('Invalid or corrupted image file. Please try another file.');
       };
       img.onload = () => {
+        // Downscale oversized camera/phone photos (>1600px) so 2D/3D rendering and storage remain fast and reliable
+        let finalDataUrl = rawDataUrl;
+        const maxDim = 1600;
+        if (img.width > maxDim || img.height > maxDim) {
+          const ratio = Math.min(maxDim / img.width, maxDim / img.height);
+          const off = document.createElement('canvas');
+          off.width = Math.round(img.width * ratio);
+          off.height = Math.round(img.height * ratio);
+          const octx = off.getContext('2d');
+          if (octx) {
+            octx.drawImage(img, 0, 0, off.width, off.height);
+            const isJpeg = /jpe?g$/i.test(file.name) || file.type === 'image/jpeg';
+            finalDataUrl = off.toDataURL(isJpeg ? 'image/jpeg' : 'image/png', 0.92);
+          }
+        }
+
         const activePiece = pieces.find((p) => p.id === project.activeRegion) || pieces[0];
         const maxW = Math.max(3, Math.min(18, activePiece.widthCm * 0.45));
         const maxH = Math.max(2, Math.min(20, activePiece.heightCm * 0.45));
@@ -295,7 +312,7 @@ export const PatternEditor2D: React.FC<Props> = ({
           regionId: project.activeRegion,
           type: 'image',
           name: file.name.slice(0, 16),
-          dataUrl,
+          dataUrl: finalDataUrl,
           x: 0,
           y: 0,
           width: Math.round(wCm),
@@ -312,7 +329,7 @@ export const PatternEditor2D: React.FC<Props> = ({
           selectedElementId: newElement.id,
         });
       };
-      img.src = dataUrl;
+      img.src = rawDataUrl;
     };
     reader.readAsDataURL(file);
     e.target.value = '';
@@ -705,7 +722,7 @@ export const PatternEditor2D: React.FC<Props> = ({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+        accept="image/*,.png,.jpg,.jpeg,.webp,.svg"
         onChange={handleImageUpload}
         className="hidden"
       />

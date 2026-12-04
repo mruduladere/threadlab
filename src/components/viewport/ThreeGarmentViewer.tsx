@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { ProjectState, CameraPreset } from '../../types';
-import { FABRICS, LIGHTING_PRESETS, GARMENTS, PRINT_FINISHES } from '../../constants/presets';
+import { FABRICS, LIGHTING_PRESETS, GARMENTS, PRINT_FINISHES, PATTERN_PIECES_BY_GARMENT } from '../../constants/presets';
 import { GarmentTextureCompositor } from '../../utils/textureCompositor';
 import { RotateCw, Compass, AlertCircle } from 'lucide-react';
 
@@ -359,31 +359,6 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
             model.rotation.x = -Math.PI / 2;
           }
 
-          // In heavy-hoodie, Marvelous Designer exported raw UVs from [-0.5144, 0.2677] and [-0.3520, 0.4382].
-          // We normalize the UV attribute on all meshes so it is strictly in [0, 1] range matching pattern layout.
-          if (project.garment === 'heavy-hoodie') {
-            const uMin = -0.514442;
-            const uSpan = 0.267705 - uMin;
-            const vMin = -0.352018;
-            const vSpan = 0.438203 - vMin;
-
-            model.traverse((child) => {
-              if ((child as THREE.Mesh).isMesh) {
-                const mesh = child as THREE.Mesh;
-                const geom = mesh.geometry;
-                if (geom && geom.attributes.uv) {
-                  const uvAttr = geom.attributes.uv;
-                  for (let i = 0; i < uvAttr.count; i++) {
-                    const u = uvAttr.getX(i);
-                    const v = uvAttr.getY(i);
-                    uvAttr.setXY(i, (u - uMin) / uSpan, (v - vMin) / vSpan);
-                  }
-                  uvAttr.needsUpdate = true;
-                }
-              }
-            });
-          }
-
           // Compute bounding box to center and scale uniformly
           model.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(model);
@@ -395,10 +370,110 @@ export const ThreeGarmentViewer = forwardRef<ViewportHandle, Props>(
           model.scale.set(scale, scale, scale);
 
           // Re-center bounding box at origin
+          model.updateMatrixWorld(true);
           box.setFromObject(model);
           const center = new THREE.Vector3();
           box.getCenter(center);
           model.position.set(-center.x, -center.y - 0.05, -center.z);
+          model.updateMatrixWorld(true);
+
+          // Project clean, piece-isolated UVs onto every garment triangle so that
+          // graphics on one piece (e.g. Left Sleeve, Front, Back, Hood) NEVER bleed onto other pieces.
+          const finalBox = new THREE.Box3().setFromObject(model);
+          const finalSize = new THREE.Vector3();
+          finalBox.getSize(finalSize);
+          const finalCenter = new THREE.Vector3();
+          finalBox.getCenter(finalCenter);
+
+          const pieces = PATTERN_PIECES_BY_GARMENT[project.garment] || PATTERN_PIECES_BY_GARMENT['oversized-tee'];
+          const pieceMap = new Map(pieces.map((p) => [p.id, p]));
+          const sleeveSplitX = finalSize.x * 0.24;
+          const hoodSplitY = finalCenter.y + finalSize.y * 0.22;
+
+          model.traverse((child) => {
+            if ((child as THREE.Mesh).isMesh) {
+              const mesh = child as THREE.Mesh;
+              const lowerName = mesh.name.toLowerCase();
+              if (lowerName.includes('slider') || lowerName.includes('string') || lowerName.includes('zipper')) {
+                return;
+              }
+
+              // Convert to non-indexed so triangles across seam boundaries don't share UVs
+              if (mesh.geometry.index) {
+                mesh.geometry = mesh.geometry.toNonIndexed();
+              }
+              const geom = mesh.geometry;
+              const posAttr = geom.attributes.position;
+              if (!posAttr) return;
+
+              const uvArray = new Float32Array(posAttr.count * 2);
+              const vA = new THREE.Vector3();
+              const vB = new THREE.Vector3();
+              const vC = new THREE.Vector3();
+
+              for (let i = 0; i < posAttr.count; i += 3) {
+                vA.fromBufferAttribute(posAttr, i).applyMatrix4(mesh.matrixWorld);
+                vB.fromBufferAttribute(posAttr, i + 1).applyMatrix4(mesh.matrixWorld);
+                vC.fromBufferAttribute(posAttr, i + 2).applyMatrix4(mesh.matrixWorld);
+
+                const cx = (vA.x + vB.x + vC.x) / 3 - finalCenter.x;
+                const cy = (vA.y + vB.y + vC.y) / 3 - finalCenter.y;
+                const cz = (vA.z + vB.z + vC.z) / 3 - finalCenter.z;
+
+                let regionId: 'front' | 'back' | 'left-sleeve' | 'right-sleeve' | 'hood' =
+                  cz >= 0 ? 'front' : 'back';
+
+                if (project.garment === 'heavy-hoodie' && cy + finalCenter.y > hoodSplitY && pieceMap.has('hood')) {
+                  regionId = 'hood';
+                } else if (cx < -sleeveSplitX && pieceMap.has('left-sleeve')) {
+                  regionId = 'left-sleeve';
+                } else if (cx > sleeveSplitX && pieceMap.has('right-sleeve')) {
+                  regionId = 'right-sleeve';
+                }
+
+                const piece = pieceMap.get(regionId) || pieceMap.get('front') || pieces[0];
+                const { centerU, centerV, spanU, spanV } = piece.uvMapping;
+
+                const verts = [vA, vB, vC];
+                for (let k = 0; k < 3; k++) {
+                  const vx = verts[k].x - finalCenter.x;
+                  const vy = verts[k].y - finalCenter.y;
+                  const vz = verts[k].z - finalCenter.z;
+
+                  let nx = 0.5;
+                  let ny = 0.5;
+
+                  if (regionId === 'front') {
+                    nx = (vx + sleeveSplitX) / (sleeveSplitX * 2);
+                    ny = 1 - (vy + finalSize.y * 0.5) / finalSize.y;
+                  } else if (regionId === 'back') {
+                    nx = (-vx + sleeveSplitX) / (sleeveSplitX * 2);
+                    ny = 1 - (vy + finalSize.y * 0.5) / finalSize.y;
+                  } else if (regionId === 'left-sleeve') {
+                    nx = (-vz + finalSize.z * 0.45) / (finalSize.z * 0.9);
+                    ny = 1 - (vy + finalSize.y * 0.45) / (finalSize.y * 0.85);
+                  } else if (regionId === 'right-sleeve') {
+                    nx = (vz + finalSize.z * 0.45) / (finalSize.z * 0.9);
+                    ny = 1 - (vy + finalSize.y * 0.45) / (finalSize.y * 0.85);
+                  } else if (regionId === 'hood') {
+                    nx = (vx + finalSize.x * 0.25) / (finalSize.x * 0.5);
+                    ny = 1 - (vy - finalSize.y * 0.2) / (finalSize.y * 0.35);
+                  }
+
+                  nx = Math.max(0.02, Math.min(0.98, nx));
+                  ny = Math.max(0.02, Math.min(0.98, ny));
+
+                  const u = centerU + (nx - 0.5) * spanU;
+                  const v = centerV + (ny - 0.5) * spanV;
+                  uvArray[(i + k) * 2] = u;
+                  uvArray[(i + k) * 2 + 1] = v;
+                }
+              }
+
+              geom.setAttribute('uv', new THREE.BufferAttribute(uvArray, 2));
+              geom.attributes.uv.needsUpdate = true;
+            }
+          });
 
           // Apply material to garment meshes
           model.traverse((child) => {
